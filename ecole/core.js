@@ -36,13 +36,20 @@ var SUBJ=[
 ];
 var SVTCH=[['Génotype','L’origine du génotype des individus'],['Transferts','Transferts horizontaux et endosymbioses'],['Populations','L’évolution des populations'],['Diversité','La diversification des génomes'],['Passé géol.','À la recherche du passé géologique'],['Plantes','La plante, productrice de matière'],['Climats','Les climats de la Terre'],['Nerfs','Comportements et nerfs'],['Muscle','Produire le mouvement'],['Stress','Le stress']];
 var METH=[
+ {id:'decouverte',n:'Découverte',d:'Le jour du cours : compréhension globale. Lecture active, puis tu l’expliques comme à un enfant de 5 ans.',st:[['Pré-test','Lis les titres et devine 3 questions qu’on pourrait te poser',.1],['Lecture active','Crayon en main, reformule chaque partie',.5],['Explique-le à un enfant de 5 ans','À voix haute ou sur une feuille blanche',.25],['Qu’est-ce que je n’ai pas compris ?','Note-le : ce sera la mission de ton R1',.15]]},
  {id:'blanche',n:'Feuille blanche',d:'Tu écris tout ce dont tu te souviens sans regarder, puis tu compares avec ta fiche.',st:[['Écris tout ce dont tu te souviens','Sans regarder ton cours',.55],['Compare avec ta fiche','Entoure ce qui manque',.25],['Note ce qui t’a manqué','Ce sera ta priorité au prochain rappel',.2]]},
- {id:'fiche',n:'Fiche',d:'Tu relis ta fiche et tu la complètes.',st:[['Relis ta fiche','Lentement, en te posant des questions',.6],['Complète-la','Ajoute ce qui manque',.4]]},
+ {id:'fiche',n:'Relecture + preuve',d:'Tu restitues d’abord, puis tu relis ta fiche et tu prouves que tu sais avec un exercice. Jamais de relecture seule.',st:[['Restitue sans regarder','5 min de feuille blanche',.25],['Relis ta fiche et complète-la','Ce qui manquait devient ta mission',.35],['Prouve-le','Un exercice ou une question d’annale',.4]]},
  {id:'exos',n:'Exercices et annales',d:'Tu refais des exercices ou un sujet de bac.',st:[['Fais les exercices','Sans regarder la correction',.75],['Corrige-toi','Note tes erreurs',.25]]},
  {id:'cartes',n:'Cartes',d:'Question, texte à trous ou schéma à légender. Chaque carte a son propre rythme : ratée, elle revient vite ; sue, elle s’espace.',st:[['Passe tes cartes','Seules les cartes dues sortent',1]]},
  {id:'voix',n:'Expliquer à voix haute',d:'Tu expliques le chapitre comme à un ami, sans tes notes.',st:[['Explique le chapitre','Comme à un ami, sans tes notes',.7],['Vérifie dans ton cours','Repère ce que tu as oublié',.3]]},
- {id:'mentale',n:'Carte mentale',d:'Tu redessines le chapitre en schéma, de mémoire.',st:[['Redessine le chapitre de mémoire','Le titre au centre, les idées autour',.7],['Compare avec ton cours','Complète dans une autre couleur',.3]]}
+ {id:'mentale',n:'Carte mentale',d:'Tu redessines le chapitre en schéma, de mémoire.',st:[['Redessine le chapitre de mémoire','Le titre au centre, les idées autour',.7],['Compare avec ton cours','Complète dans une autre couleur',.3]]},
+ {id:'examen',n:'Examen blanc',d:'Un sujet en conditions réelles, chrono en main, puis tu te corriges.',st:[['Sujet en conditions réelles','Chrono, sans cours',.8],['Corrige-toi','Tes erreurs deviennent tes missions',.2]]}
 ];
+var KINDS=['D','R1','R2','R3','R4'];
+var MISSION={D:'Comprendre les grandes lignes du chapitre',R1:'Je comprends les infos principales',R2:'Je maîtrise ce qui m’a bloqué',R3:'Je fais des liens avec d’autres chapitres',R4:'Je m’entraîne en conditions d’éval','R+':'Je reprends ce qui manquait',Ent:'J’entretiens : restitution rapide',Veille:'Prêt pour demain, en conditions d’éval','Prépa':'Je m’entraîne sur des sujets type',Devoir:'J’avance mon devoir'};
+var KW={D:10,R1:15,R2:20,R3:20,R4:20,'R+':10,Ent:10};
+var FMT={'Rédaction':'blanche','QCM':'cartes','Exercices':'exos','Oral':'voix'};
+var FMTDEF={'Évaluation':'Rédaction','DS':'Exercices','Oral':'Oral','À rendre':''};
 /* calendrier 2027 (Parcoursup et bac) */
 var ROAD=[
  {d:'2026-12-17',t:'Carte des formations',s:'Repérer PASS et LAS',k:'p'},
@@ -59,15 +66,15 @@ var RK={p:'#D9A93B',b:'#2E4372',e:'#7A7A3A'};
 function emptyE(){
  var ch={};SUBJ.forEach(function(s){ch[s.id]=[]});
  ch.svt=SVTCH.map(function(c){return {id:uid(),n:c[1],sh:c[0],st:''}});
- return {v:1,at:0,set:{soir:'17:00',diner:'20:00',fin:'21:30',iv:[1,7,30],obj:15,rm:['fiche','blanche','cartes'],rmin:[20,20,15]},
-  ch:ch,edt:[],notes:[],ev:[],rem:[],cours:{},cards:[],meth:[],add:{},obj:{voeux:[],proj:0,go:[],eps:[],epsN:8,epsD:'',fr:''},soir:null};
+ return {v:1,at:0,set:{soir:'17:00',diner:'20:00',fin:'21:30',iv:[0,2,7,14,21],obj:15,rm:['decouverte','fiche','exos','mentale','cartes'],rmin:[30,20,25,20,20],cap:180,pomo:60,pmin:15,ret:.9,newMax:20,recomp:''},
+  ch:ch,edt:[],notes:[],ev:[],rem:[],cours:{},cards:[],meth:[],add:{},log:[],days:{},bilan:{},qual:{},goal:{},seen:{},envD:'',dist:[],cr:{},obj:{voeux:[],proj:0,go:[],eps:[],epsN:8,epsD:'',fr:''},soir:null};
 }
 var E=null,IMG={};
 function loadE(){try{var o=JSON.parse(localStorage.getItem(LSE)||'null');if(o&&o.v===1)return fixE(o)}catch(e){}return emptyE()}
-function fixE(o){var b=emptyE();Object.keys(b).forEach(function(k){if(o[k]===undefined)o[k]=b[k]});Object.keys(b.set).forEach(function(k){if(o.set[k]===undefined)o.set[k]=b.set[k]});Object.keys(b.obj).forEach(function(k){if(o.obj[k]===undefined)o.obj[k]=b.obj[k]});SUBJ.forEach(function(s){if(!o.ch[s.id])o.ch[s.id]=[]});return o}
+function fixE(o){var b=emptyE();Object.keys(b).forEach(function(k){if(o[k]===undefined)o[k]=b[k]});if(o.set.iv&&o.set.iv.length!==5){o.set.iv=b.set.iv;o.set.rm=b.set.rm;o.set.rmin=b.set.rmin}Object.keys(b.set).forEach(function(k){if(o.set[k]===undefined)o.set[k]=b.set[k]});Object.keys(b.obj).forEach(function(k){if(o.obj[k]===undefined)o.obj[k]=b.obj[k]});SUBJ.forEach(function(s){if(!o.ch[s.id])o.ch[s.id]=[]});return o}
 try{IMG=JSON.parse(localStorage.getItem(LSI)||'{}')||{}}catch(e){IMG={}}
 var saveT=null;
-function save(){E.at=Date.now();E.soir=soirSnap();try{localStorage.setItem(LSE,JSON.stringify(E))}catch(e){toast('Mémoire pleine : retire des photos')}ghSoon()}
+function save(){E.at=Date.now();E.soir=soirSnap();dayRec();try{localStorage.setItem(LSE,JSON.stringify(E))}catch(e){toast('Mémoire pleine : retire des photos')}ghSoon()}
 function imgSave(){try{localStorage.setItem(LSI,JSON.stringify(IMG))}catch(e){toast('Mémoire pleine : photo non gardée')}IMGD=true;ghSoon()}
 /* Ascend : réglages (animations, thème) et rendez-vous du jour */
 function ascend(){try{return JSON.parse(localStorage.getItem(LSA)||'null')}catch(e){return null}}
@@ -137,17 +144,28 @@ var remOf=function(id){return E.rem.filter(function(x){return x.id===id})[0]};
 var isDev=function(x){return x.ty==='À rendre'};
 
 /* ---------- rappels R1, R2, R3 ---------- */
+function estMin(k,def){var L=E.log.filter(function(x){return x.k===k&&x.real>0}).slice(-5);if(L.length<3)return def;var a=L.reduce(function(p,x){return p+x.real},0)/L.length;return Math.max(10,Math.min(90,Math.round(a/5)*5))}
+function evFor(s,ch,after){return E.ev.filter(function(e){return e.s===s&&e.ch===ch&&e.d>=(after||todayK())}).sort(function(a,b){return a.d<b.d?-1:1})[0]}
 function addCourse(s,chId,d){
  var c=chOf(s,chId);if(!c)return;c.last=d;if(!c.st)c.st='cours';
  var C=E.cours[s+'|'+chId]||(E.cours[s+'|'+chId]={html:'',fiche:[],docs:[]});(C.dates||(C.dates=[])).push(d);
- ['R1','R2','R3'].forEach(function(k,i){E.rem.push({id:uid(),s:s,ch:chId,k:k,d:addD(d,E.set.iv[i]),m:E.set.rm[i],min:E.set.rmin[i],from:d,done:''})});
+ var ev=evFor(s,chId,d),prev='';
+ KINDS.forEach(function(k,i){var m=E.set.rm[i];if(k==='R4'&&ev&&ev.fmt&&FMT[ev.fmt])m=FMT[ev.fmt];if(m===prev)m=m==='cartes'?'blanche':'cartes';prev=m;
+  E.rem.push({id:uid(),s:s,ch:chId,k:k,d:addD(d,E.set.iv[i]),m:m,min:estMin(k,E.set.rmin[i]),from:d,done:''})});
 }
 function remsFor(d,withDone){var t=todayK();return E.rem.filter(function(r){if(r.done)return withDone&&r.done===d;return r.d===d||(d===t&&r.d<t)})}
-function rateRem(r,rate){
- r.rate=rate;var c=chOf(r.s,r.ch);
- if(rate==='dur'){if(c)c.st='revoir';E.rem.push({id:uid(),s:r.s,ch:r.ch,k:'R+',d:addD(todayK(),3),m:'blanche',min:15,from:r.from,done:''})}
- else if(c&&(r.k==='R3'||r.k==='R+'||c.st==='revoir')&&!E.rem.some(function(x){return x!==r&&!x.done&&x.s===r.s&&x.ch===r.ch}))c.st='ok';
+/* maîtrise d'un chapitre : chaque rappel noté la fait monter */
+function mastery(s,ch){var m=0;E.rem.forEach(function(r){if(r.s===s&&r.ch===ch&&r.done&&r.sc)m+=(KW[r.k]||10)*r.sc/5});E.log.forEach(function(x){if(x.s===s&&x.ch===ch&&x.kind==='ev'&&x.sc)m+=8*x.sc/5});var cs=E.cards.filter(function(c){return c.s===s&&c.ch===ch&&c.reps});if(cs.length){var ok=cs.filter(function(c){return !c.lapses||c.reps>c.lapses*2}).length;m+=10*ok/cs.length}return Math.min(100,Math.round(m))}
+function stAuto(s,ch,clr){var c=chOf(s,ch);if(!c||c.stm)return;var M=mastery(s,ch);if(M>=80)c.st='ok';else if(c.st==='ok'||(c.st==='revoir'&&clr)||!c.st)c.st='cours'}
+function C0(s,ch){var C=E.cours[s+'|'+ch];return C&&C.dates&&C.dates.length}
+function rateRem(r,sc){
+ r.sc=sc;var c=chOf(r.s,r.ch),nx=E.rem.filter(function(x){return x!==r&&!x.done&&x.s===r.s&&x.ch===r.ch}).sort(function(a,b){return a.d<b.d?-1:1})[0];
+ if(sc<=2){if(c&&!c.stm)c.st='revoir';E.rem.push({id:uid(),s:r.s,ch:r.ch,k:'R+',d:addD(todayK(),2),m:r.m==='blanche'?'voix':'blanche',min:15,from:r.from,done:''})}
+ else if(sc===5&&nx){var g=diffD(todayK(),nx.d);if(g>0)nx.d=addD(nx.d,Math.round(g*.3))}
+ if((r.k==='R4'||r.k==='Ent')&&sc>=3&&todayK()<'2027-06-14')E.rem.push({id:uid(),s:r.s,ch:r.ch,k:'Ent',d:addD(todayK(),30),m:r.m==='cartes'?'blanche':'cartes',min:15,from:r.from,done:''});
+ if(sc>2)stAuto(r.s,r.ch,true);
 }
+function lastMiss(s,ch,before){var L=E.log.filter(function(x){return x.s===s&&x.ch===ch&&x.miss&&(!before||x.at<before)});return L.length?L[L.length-1].miss:''}
 /* ---------- évaluations : répartition des révisions ---------- */
 function loadOn(d,skipEv){var m=0;remsFor(d).forEach(function(r){m+=r.min});E.ev.forEach(function(e){if(e.id!==skipEv&&e.plan&&e.plan[d])m+=e.plan[d]});return m}
 function proposePlan(ev){
@@ -170,28 +188,60 @@ function fixedOn(d){
 }
 function edtOn(d){var w=parse(d).getDay();return E.edt.filter(function(c){return c.w===w}).sort(function(a,b){return a.a<b.a?-1:1})}
 function soir(d){
- d=d||todayK();var bl=[],ord={'Veille':0,'R+':1,R1:2,R2:3,R3:4};
- evBlocks(d).sort(function(a,b){return a.d<b.d?-1:1}).forEach(function(e){var v=addD(e.d,-1)===d;bl.push({id:'p:'+e.id+':'+d,ref:e,kind:'ev',s:e.s,l:isDev(e)?'Devoir':v?'Veille':'Prépa',t:isDev(e)?e.t:(v?'Veille · ':'')+e.t,min:e.plan[d]+(E.add['p:'+e.id+':'+d]||0),dn:!!(e.pd&&e.pd[d]),m:e.m||(isDev(e)?'':v?'cartes':'exos')})});
- remsFor(d,true).sort(function(a,b){return (a.d<b.d?-1:a.d>b.d?1:0)||(ord[a.k]-ord[b.k])}).forEach(function(r){bl.push({id:r.id,ref:r,kind:'rem',s:r.s,l:r.k,t:r.k+' · '+(chOf(r.s,r.ch)?chName(r.s,r.ch):sub(r.s).n),min:r.min+(r.add||0),dn:!!r.done,late:!r.done&&r.d<todayK(),m:r.m})});
+ d=d||todayK();var bl=[];
+ evBlocks(d).forEach(function(e){var v=addD(e.d,-1)===d;bl.push({id:'p:'+e.id+':'+d,ref:e,kind:'ev',s:e.s,ch:e.ch,l:isDev(e)?'Devoir':v?'Veille':'Prépa',t:isDev(e)?e.t:(v?'Veille · ':'')+e.t,min:e.plan[d]+(E.add['p:'+e.id+':'+d]||0),dn:!!(e.pd&&e.pd[d]),m:evMeth(e,v),urg:diffD(d,e.d)<=2,due:e.d})});
+ remsFor(d,true).forEach(function(r){bl.push({id:r.id,ref:r,kind:'rem',s:r.s,ch:r.ch,l:r.k,t:r.k+' · '+(chOf(r.s,r.ch)?chName(r.s,r.ch):sub(r.s).n),min:r.min+(r.add||0),dn:!!r.done,late:!r.done&&r.d<todayK(),m:r.m})});
+ bl.sort(function(a,b){return (prio(a)-prio(b))||((a.due||a.ref.d||'')<(b.due||b.ref.d||'')?-1:1)});
  var ed=edtOn(d),start=tmin(E.set.soir);if(ed.length)start=Math.max(start,tmin(ed[ed.length-1].b)+15);
  var fx=fixedOn(d),out=[],t=start,work=0,fi=0;
  var placeFixed=function(upto){while(fi<fx.length&&fx[fi].t<upto){if(fx[fi].t+fx[fi].min>start&&fx[fi].t>=start-60)out.push({fx:1,l:fx[fi].l,a:fx[fi].t,b:fx[fi].t+fx[fi].min,min:fx[fi].min});t=Math.max(t,fx[fi].t+fx[fi].min);fi++}};
  bl.forEach(function(b,i){
-  if(work>=60&&i>0){out.push({pause:1,l:'Pause',a:t,b:t+15,min:15});t+=15;work=0}
+  if(work>=(E.set.pomo||60)&&i>0){var pm=E.set.pmin||15;out.push({pause:1,l:'Pause',a:t,b:t+pm,min:pm});t+=pm;work=0}
   placeFixed(t+b.min);
   b.a=t;b.b=t+b.min;out.push(b);t=b.b;work+=b.min;
  });
  var end=t,fin=tmin(E.set.fin);
  if(bl.length)placeFixed(end+120);
- return {d:d,start:start,end:end,blocks:out,work:bl,over:bl.length&&end>fin,tot:bl.reduce(function(s,b){return s+b.min},0),cur:bl.filter(function(b){return !b.dn})[0]||null};
+ var tot=bl.reduce(function(s,b){return s+b.min},0),dec=bl.filter(function(b){return b.l==='D'}).reduce(function(s,b){return s+b.min},0),a=ascend(),sl=a&&a.sleep&&a.sleep[d];
+ return {d:d,start:start,end:end,blocks:out,work:bl,over:bl.length&&end>fin,tot:tot,cap:tot>(E.set.cap||180),dec:tot?dec/tot:0,tired:!!(sl&&sl.h&&sl.h<7),cur:bl.filter(function(b){return !b.dn})[0]||null};
 }
 function soirSnap(){var p=soir(todayK());return {d:p.d,a:p.work.length?thm(p.start):'',b:p.work.length?thm(p.end):'',tot:p.tot,cur:p.cur?p.cur.t:'',bl:p.blocks.filter(function(b){return !(b.fx&&b.a>=p.end)}).map(function(b){return {a:thm(b.a),b:thm(b.b),l:b.fx||b.pause?b.l:(b.kind==='rem'?b.l+' '+sub(b.s).ab:sub(b.s).ab),c:b.fx||b.pause?'':sub(b.s).c,dn:b.dn?1:0,fx:b.fx||b.pause?1:0}})}}
 
-/* ---------- cartes : chaque carte a son rythme ---------- */
-function dueCards(s,ch){var t=todayK();return E.cards.filter(function(c){return (!s||c.s===s)&&(!ch||c.ch===ch)&&c.due<=t})}
-function cardOk(c){c.iv=c.iv?Math.round(c.iv*2.5):3;c.due=addD(todayK(),c.iv);c.n=(c.n||0)+1}
-function cardKo(c){c.iv=1;c.due=addD(todayK(),1);c.ko=(c.ko||0)+1}
-function nextIv(c){return c.iv?Math.round(c.iv*2.5):3}
+function prio(b){if(b.kind==='ev')return b.urg?0:b.l==='Devoir'?7:6;return {D:1,R1:2,R2:3,'R+':3,R3:4,R4:5,Ent:8}[b.l]||5}
+function evMeth(e,v){if(e.m)return e.m;if(isDev(e))return '';var f=e.fmt||FMTDEF[e.ty];if(v)return f==='QCM'?'cartes':f==='Oral'?'voix':'examen';return FMT[f]||'exos'}
+/* alléger : passe à demain les rappels les moins urgents (R4, R3, entretiens) */
+function lighten(d,ratio){var p=soir(d),cap=Math.min(E.set.cap||180,ratio?p.tot*ratio:1e9),fin=tmin(E.set.fin),moved=0;
+ var c=p.work.filter(function(b){return !b.dn&&b.kind==='rem'&&/R3|R4|Ent/.test(b.l)}).sort(function(a,b){return prio(b)-prio(a)});
+ for(var i=0;i<c.length;i++){var q=soir(d);if(q.tot<=cap&&q.end<=fin)break;c[i].ref.d=addD(d,1);c[i].ref.add=0;moved++}
+ return moved}
+/* journal des jours (série, points Ascend) */
+function dayRec(){var t=todayK(),p=soir(t),real=E.log.filter(function(x){return x.d===t}).reduce(function(s,x){return s+(x.real||0)},0);E.days[t]={n:p.work.length,dn:p.work.filter(function(b){return b.dn}).length,real:real,plan:p.tot}}
+/* une semaine en chiffres (bilan, quêtes) */
+function wkStat(ws){var we=addD(ws,6),o={real:0,plan:0,full:0,days:0,cards:0,ex:0,dec:0,sc:[],dist:0,bil:0};
+ for(var i=0;i<7;i++){var d=addD(ws,i),x=E.days[d];if(x&&x.n){o.days++;o.plan+=x.plan||0;if(x.dn>=x.n)o.full++}o.cards+=E.cr[d]||0;if(E.bilan[d]&&E.bilan[d].ok)o.bil++}
+ E.log.forEach(function(l){if(l.d>=ws&&l.d<=we){o.real+=l.real||0;if(l.k==='D')o.dec+=l.real||0;if(l.sc)o.sc.push(l.sc);if(l.m==='examen')o.ex++}});
+ E.dist.forEach(function(x){if(x.d>=ws&&x.d<=we)o.dist++});return o}
+function streak(){var d=todayK(),n=0,D=E.days;if(!(D[d]&&D[d].n&&D[d].dn>=D[d].n))d=addD(d,-1);for(var i=0;i<400;i++){var x=D[d];if(x&&x.n){if(x.dn>=x.n)n++;else break}else if(x===undefined&&i>7)break;d=addD(d,-1)}return n}
+
+/* ---------- cartes : chaque carte a son rythme (FSRS, l'algorithme d'Anki) ---------- */
+var FW=[0.4872,1.4003,3.7145,13.8206,5.1618,1.2298,0.8975,0.031,1.6474,0.1367,1.0461,2.1072,0.0793,0.3246,1.587,0.2272,2.8755],FD=-0.5,FF=19/81;
+var clampD=function(x){return Math.max(1,Math.min(10,x))};
+function fRet(t,S){return Math.pow(1+FF*t/S,FD)}
+function fIv(S){var r=E.set.ret||.9;return Math.max(1,Math.min(365,Math.round(S/FF*(Math.pow(r,1/FD)-1))))}
+function fNext(c,g){/* g : 1 raté, 3 su */
+ var t=todayK(),o={};
+ if(!c.S){o.S=FW[g-1];o.D=clampD(FW[4]-(g-3)*FW[5])}
+ else{var el=Math.max(0,diffD(c.last||t,t)),R=fRet(el,c.S),D=c.D;
+  o.D=clampD(FW[7]*(FW[4]-FW[5])+(1-FW[7])*(D-FW[6]*(g-3)));
+  o.S=g===1?Math.min(c.S,FW[11]*Math.pow(D,-FW[12])*(Math.pow(c.S+1,FW[13])-1)*Math.exp(FW[14]*(1-R))):(el===0?c.S:c.S*(Math.exp(FW[8])*(11-D)*Math.pow(c.S,-FW[9])*(Math.exp(FW[10]*(1-R))-1)+1))}
+ o.iv=g===1?1:fIv(o.S);return o}
+function newToday(){var t=todayK();return E.cards.filter(function(c){return c.first===t}).length}
+function dueCards(s,ch){var t=todayK(),nw=Math.max(0,(E.set.newMax||20)-newToday());return E.cards.filter(function(c){if((s&&c.s!==s)||(ch&&c.ch!==ch)||c.due>t)return false;if(!c.reps){if(nw<=0)return false;nw--}return true})}
+function cardGrade(c,g){var o=fNext(c,g),t=todayK();if(!c.reps)c.first=t;c.S=o.S;c.D=o.D;c.last=t;c.iv=o.iv;c.due=addD(t,o.iv);c.reps=(c.reps||0)+1;if(g===1)c.lapses=(c.lapses||0)+1}
+function cardOk(c){cardGrade(c,3)}
+function cardKo(c){cardGrade(c,1)}
+function nextIv(c){return fNext(c,3).iv}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=a[i];a[i]=a[j];a[j]=x}return a}
 
 /* ---------- notes et moyennes ---------- */
 function schoolStart(k){var d=parse(k||todayK()),y=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1;return y+'-09-01'}
