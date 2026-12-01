@@ -67,11 +67,17 @@ function emptyE(){
  var ch={};SUBJ.forEach(function(s){ch[s.id]=[]});
  ch.svt=SVTCH.map(function(c){return {id:uid(),n:c[1],sh:c[0],st:''}});
  return {v:1,at:0,set:{soir:'17:00',diner:'20:00',fin:'21:30',iv:[0,2,7,14,21],obj:15,rm:['decouverte','fiche','exos','mentale','cartes'],rmin:[30,20,25,20,20],cap:180,pomo:60,pmin:15,ret:.9,newMax:20,recomp:''},
-  ch:ch,edt:[],notes:[],ev:[],rem:[],cours:{},cards:[],meth:[],add:{},log:[],days:{},bilan:{},qual:{},goal:{},seen:{},envD:'',dist:[],cr:{},obj:{voeux:[],proj:0,go:[],eps:[],epsN:8,epsD:'',fr:''},soir:null};
+  ch:ch,edt:[],notes:[],ev:[],rem:[],cours:{},cards:[],meth:[],add:{},log:[],days:{},bilan:{},qual:{},goal:{},seen:{},envD:'',dist:[],cr:{},inj:{},obj:{voeux:[],proj:0,go:[],eps:[],epsN:8,epsD:'',fr:''},soir:null};
 }
 var E=null,IMG={};
 function loadE(){try{var o=JSON.parse(localStorage.getItem(LSE)||'null');if(o&&o.v===1)return fixE(o)}catch(e){}return emptyE()}
-function fixE(o){var b=emptyE();Object.keys(b).forEach(function(k){if(o[k]===undefined)o[k]=b[k]});if(o.set.iv&&o.set.iv.length!==5){o.set.iv=b.set.iv;o.set.rm=b.set.rm;o.set.rmin=b.set.rmin}Object.keys(b.set).forEach(function(k){if(o.set[k]===undefined)o.set[k]=b.set[k]});Object.keys(b.obj).forEach(function(k){if(o.obj[k]===undefined)o.obj[k]=b.obj[k]});SUBJ.forEach(function(s){if(!o.ch[s.id])o.ch[s.id]=[]});return o}
+function fixE(o){var b=emptyE();Object.keys(b).forEach(function(k){if(o[k]===undefined)o[k]=b[k]});if(o.set.iv&&o.set.iv.length!==5){o.set.iv=b.set.iv;o.set.rm=b.set.rm;o.set.rmin=b.set.rmin}Object.keys(b.set).forEach(function(k){if(o.set[k]===undefined)o.set[k]=b.set[k]});Object.keys(b.obj).forEach(function(k){if(o.obj[k]===undefined)o.obj[k]=b.obj[k]});SUBJ.forEach(function(s){if(!o.ch[s.id])o.ch[s.id]=[]});injE(o);return o}
+/* ajouts ponctuels demandés par Raphaël */
+function injE(o){var I=o.inj||(o.inj={}),ch=false;
+ if(!I.hgLun){I.hgLun=1;ch=true;var alt=(wkPar('2026-11-30')+1)%2,mon=o.edt.filter(function(c){return c.w===1&&c.s==='hg'});
+  if(!mon.some(function(c){return c.b==='15:30'}))o.edt.push({w:1,s:'hg',a:'14:30',b:'15:30'});
+  if(!mon.some(function(c){return c.a==='15:30'}))o.edt.push({w:1,s:'hg',a:'15:30',b:'16:30',p:alt})}
+ return ch}
 try{IMG=JSON.parse(localStorage.getItem(LSI)||'{}')||{}}catch(e){IMG={}}
 var saveT=null;
 function save(){E.at=Date.now();E.soir=soirSnap();dayRec();try{localStorage.setItem(LSE,JSON.stringify(E))}catch(e){toast('Mémoire pleine : retire des photos')}ghSoon()}
