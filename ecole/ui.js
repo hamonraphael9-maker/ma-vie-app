@@ -202,6 +202,7 @@ function vCours(){
  if(last)h+='<div class="small mute">Cours du '+esc(dLong(last))+'</div>';
  h+='<div><div class="tools" role="toolbar" aria-label="Mise en forme"><button data-a="fmt" data-v="h3" aria-label="Titre">T</button><button data-a="fmt" data-v="bold" aria-label="Gras"><b>G</b></button><button data-a="fmt" data-v="mark" aria-label="Surligner"><span style="background:var(--gold-soft);padding:0 4px;border-radius:3px">S</span></button><button data-a="fmt" data-v="ul" aria-label="Liste">'+ico('list')+'</button><button data-a="fmt" data-v="photo" aria-label="Ajouter une photo">'+ico('img')+'</button><button data-a="fmt" data-v="key" aria-label="À retenir">'+ico('star')+'</button></div>';
  h+='<div class="ed" id="ed" contenteditable="true" data-s="'+s+'" data-ch="'+c.id+'" data-ph="Écris ton cours ici. Sélectionne une phrase pour l’ajouter à ta fiche ou en faire une carte." spellcheck="true">'+html+'</div></div>';
+ h+='<button class="btn" data-a="aigen" data-s="'+s+'" data-id="'+c.id+'">Cartes et quiz par l’IA</button>';
  h+='<section class="card"><div class="row"><h2 class="h2">Documents liés</h2><span class="small mute">'+(C.docs||[]).length+'</span></div>';
  h+=(C.docs||[]).map(function(d,i){return [d,i]}).sort(function(a,b){return (b[0].id===C.main)-(a[0].id===C.main)}).map(function(z){var d=z[0],i=z[1],k=DOCK[d.k]||DOCK.link,mn=C.main&&C.main===d.id;return '<div class="doc"><button class="x" data-a="dstar" data-s="'+s+'" data-id="'+c.id+'" data-i="'+i+'" aria-label="'+(mn?'Source principale':'Choisir comme source principale')+'" aria-pressed="'+!!mn+'" style="border:0;background:none;min-width:32px;min-height:36px;font-size:18px;color:'+(mn?'var(--gold)':'var(--track)')+'">★</button><span class="dico" style="background:'+k[1]+'" aria-hidden="true">'+k[0]+'</span><div style="flex:1;min-width:0"><b class="small" style="display:block">'+esc(d.t)+'</b><span class="xs mute">'+(mn?'source principale · ':'')+esc(k[2])+(d.at?' · ajouté le '+dShort(d.at):'')+'</span></div><button class="btn sm" data-a="dopen" data-s="'+s+'" data-id="'+c.id+'" data-i="'+i+'">Ouvrir</button><button class="x" data-a="ddel" data-s="'+s+'" data-id="'+c.id+'" data-i="'+i+'" aria-label="Retirer" style="border:0;background:none;color:var(--mute);min-width:36px;min-height:36px">×</button></div>'}).join('');
  h+='<div class="chips"><button class="chip" data-a="dadd" data-k="word">+ Word</button><button class="chip" data-a="dadd" data-k="gdoc">+ Google Docs</button><button class="chip" data-a="dfile">+ PDF ou photo</button><button class="chip" data-a="dadd" data-k="link">+ Lien</button></div><span class="xs mute">Un fichier Word s’ouvre dans l’appli Word. Les photos et les PDF sont gardés dans ta sauvegarde.</span></section>';
@@ -393,11 +394,29 @@ function sSettings(){
  h+='<div class="fgrid"><label class="f">Pause toutes les<select class="input" id="sp">'+opts([[45,'45 min'],[60,'1 h'],[90,'1 h 30']],S.pomo)+'</select></label><label class="f">Durée de pause<select class="input" id="spm">'+opts([[5,'5 min'],[10,'10 min'],[15,'15 min']],S.pmin)+'</select></label><label class="f">Plafond par soir<select class="input" id="sc">'+opts([[120,'2 h'],[150,'2 h 30'],[180,'3 h'],[240,'4 h']],S.cap)+'</select></label></div>';
  h+='<label class="f">Récompense quand la soirée est finie<input class="input" id="sr" value="'+esc(S.recomp)+'" placeholder="Un épisode de série, 30 min de jeu…"></label>';
  h+='<h3 class="h2">Objectif et cartes</h3><div class="fgrid"><label class="f">Moyenne visée<input class="input" inputmode="decimal" id="so" value="'+S.obj+'"></label><label class="f">Cartes retenues<select class="input" id="sret">'+opts([[.85,'85 %'],[.9,'90 % (conseillé)'],[.95,'95 %']],S.ret)+'</select></label><label class="f">Nouvelles cartes par jour<select class="input" id="snew">'+opts([[10,'10'],[20,'20'],[30,'30'],[50,'50']],S.newMax)+'</select></label></div>';
+ h+='<h3 class="h2">IA</h3><label class="f">Clé API Claude<input class="input" id="sai" type="password" autocomplete="off" value="'+esc(aiKey())+'" placeholder="sk-ant-…"></label><span class="xs mute">Gardée seulement sur ce téléphone, jamais dans la sauvegarde. Crée-la sur console.anthropic.com.</span>';
  h+='<h3 class="h2">Sauvegarde</h3>'+(gh?'<p class="small mute" style="margin:0">Même sauvegarde qu’Ascend, dans ton dépôt privé de données. '+esc(ghMsg)+(ghDirty?' (modifications en attente)':'')+'</p><div class="acts" style="justify-content:flex-start"><button class="btn sm" data-a="push">Sauvegarder maintenant</button><button class="btn sm" data-a="pull">Récupérer</button></div>':'<p class="small mute" style="margin:0">Active la sauvegarde GitHub dans les réglages d’Ascend : l’appli école l’utilise aussi.</p>');
  h+='<button class="btn sm ghost" data-a="csv" style="align-self:flex-start">Exporter mes notes et séances (tableur)</button>';
  h+='<div class="acts"><a class="btn ghost" href="../">Ouvrir Ascend</a><button class="btn primary" data-a="setsave">Enregistrer</button></div>';
  sheet(h);
 }
+/* ---------- IA : cartes et quiz depuis le cours (clé API Claude de Raphaël, gardée en local) ---------- */
+var AIK='ecole-ai-key';
+function aiKey(){try{return localStorage.getItem(AIK)||''}catch(e){return ''}}
+var AISCHEMA={type:'object',additionalProperties:false,required:['cards'],properties:{cards:{type:'array',items:{type:'object',additionalProperties:false,required:['type','q','a','w'],properties:{type:{type:'string',enum:['q','qcm']},q:{type:'string'},a:{type:'string'},w:{type:'array',items:{type:'string'}}}}}}};
+function aiCards(s,ch,text){
+ return import('https://esm.sh/@anthropic-ai/sdk@0').then(function(m){
+  var Anthropic=m.default||m.Anthropic,client=new Anthropic({apiKey:aiKey(),dangerouslyAllowBrowser:true});
+  return client.beta.messages.create({model:'claude-opus-5-5',max_tokens:16000,betas:['server-side-fallback-2026-07-01'],fallbacks:'default',output_config:{effort:'low',format:{type:'json_schema',schema:AISCHEMA}},
+   system:'Tu aides un élève de Terminale générale (spécialités SVT et physique-chimie, il vise médecine) à réviser. À partir de son cours, écris entre 6 et 10 cartes de révision en français. Une carte = une seule idée, question courte, réponse courte (une ligne). Mélange des questions (type "q", w vide) et des QCM (type "qcm" : a = la bonne réponse, w = 3 mauvaises réponses plausibles, de même longueur). Reste strictement fidèle au cours : n’invente aucun fait qui n’y est pas.',
+   messages:[{role:'user',content:'Matière : '+sub(s).n+'\nChapitre : '+(chOf(s,ch)||{}).n+'\n\nMon cours :\n'+text}]});
+ }).then(function(r){
+  if(r.stop_reason==='refusal')throw new Error('refus');
+  var t=(r.content||[]).filter(function(b){return b.type==='text'}).map(function(b){return b.text}).join('');
+  return (JSON.parse(t).cards||[]).filter(function(c){return c.q&&c.a&&(c.type!=='qcm'||c.w.length)});
+ });
+}
+function courseText(s,ch){var C=E.cours[s+'|'+ch]||{},d=document.createElement('div');d.innerHTML=(C.html||'').replace(/<img[^>]*>/g,'');var t=(d.innerText||d.textContent||'').trim();if(C.fiche&&C.fiche.length)t+='\n\nMa fiche :\n- '+C.fiche.join('\n- ');return t.trim()}
 function subGuess(t){t=String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');var L=[['es',/enseignement sci|ens\.? sci/],['svt',/svt|vie et de la terre/],['pc',/physique|chimie|\bpc\b/],['maths',/math/],['philo',/philo/],['hg',/histoire|geo/],['ang',/anglais|english|\blva\b/],['lv2',/espagnol|allemand|italien|\blvb\b|lv2/],['eps',/\beps\b|sport/]];for(var i=0;i<L.length;i++)if(L[i][1].test(t))return L[i][0];return ''}
 function icsImport(txt){
  var ev=[],cur=null;txt.replace(/\r?\n[ \t]/g,'').split(/\r?\n/).forEach(function(l){if(l==='BEGIN:VEVENT')cur={};else if(l==='END:VEVENT'){if(cur)ev.push(cur);cur=null}else if(cur){var i=l.indexOf(':');if(i>0)cur[l.slice(0,i).split(';')[0]]=l.slice(i+1)}});
@@ -428,7 +447,7 @@ var edT=null;
 /* ---------- actions ---------- */
 var A={
  settings:sSettings,close:closeSheet,
- setsave:function(){var S=E.set;S.soir=val('ss')||'17:00';S.diner=val('sd');S.fin=val('sf')||'21:30';var o=num(val('so'));if(o!=null)S.obj=o;S.pomo=+val('sp')||60;S.pmin=+val('spm')||15;S.cap=+val('sc')||180;S.recomp=val('sr');S.ret=+val('sret')||.9;S.newMax=+val('snew')||20;save();closeSheet();rer();toast('Enregistré')},
+ setsave:function(){var S=E.set;S.soir=val('ss')||'17:00';S.diner=val('sd');S.fin=val('sf')||'21:30';var o=num(val('so'));if(o!=null)S.obj=o;S.pomo=+val('sp')||60;S.pmin=+val('spm')||15;S.cap=+val('sc')||180;S.recomp=val('sr');S.ret=+val('sret')||.9;S.newMax=+val('snew')||20;try{if(val('sai'))localStorage.setItem(AIK,val('sai'));else localStorage.removeItem(AIK)}catch(e){}save();closeSheet();rer();toast('Enregistré')},
  edtadd:function(){var a=val('ea'),b=val('eb');if(!a||!b||b<=a){toast('Vérifie les heures');return}E.edt.push({w:+val('ej'),s:val('es'),a:a,b:b});save();sSettings()},
  edtdel:function(d){E.edt.splice(+d.i,1);save();sSettings()},
  push:function(){ghPush(true)},pull:function(){ghPull(true).then(closeSheet)},
@@ -520,6 +539,14 @@ var A={
  cok:function(){var Q=ui.cs,id=Q.queue[Q.pos],c=E.cards.filter(function(x){return x.id===id})[0];if(!Q.missed[id]){cardOk(c);Q.ok++;E.cr[todayK()]=(E.cr[todayK()]||0)+1}Q.pos++;Q.show=false;save();rer();if(Q.pos>=Q.queue.length&&fxMode()!=='none')celebrate({eyebrow:'Cartes',big:Q.ok+'/'+Q.queue.filter(function(x,i,a){return a.indexOf(x)===i}).length,title:'Séance de cartes finie',conf:20})},
  cko:function(){var Q=ui.cs,id=Q.queue[Q.pos],c=E.cards.filter(function(x){return x.id===id})[0];if(!Q.missed[id]){cardKo(c);Q.missed[id]=1;E.cr[todayK()]=(E.cr[todayK()]||0)+1}Q.queue.push(id);Q.pos++;Q.show=false;save();rer()},
  csrestart:function(){ui.cs=null;rer()},
+ /* IA */
+ aigen:function(d){if(!aiKey()){toast('Ajoute ta clé API Claude dans les réglages');sSettings();return}edSave();var tx=courseText(d.s,d.id);if(tx.length<40){toast('Écris d’abord ton cours ou ta fiche');return}
+  sheet('<h2>Cartes et quiz par l’IA</h2><div class="small mute">L’IA lit ton cours et prépare des cartes…</div><div class="prog"><i style="width:60%"></i></div>');
+  aiCards(d.s,d.id,tx).then(function(L){ui.ai={s:d.s,ch:d.id,L:L,on:L.map(function(){return 1})};A.aishow()}).catch(function(e){closeSheet();toast(/401|auth/i.test(String(e&&e.message))?'Clé API refusée : vérifie-la dans les réglages':'L’IA n’a pas répondu, réessaie')})},
+ aishow:function(){var X=ui.ai;if(!X)return;if(!X.L.length){sheet('<h2>Rien à proposer</h2><div class="small mute">Ton cours est peut-être trop court.</div><div class="acts"><button class="btn" data-a="close">Fermer</button></div>');return}
+  sheet('<h2>'+X.L.length+' cartes proposées</h2><div class="small mute">Décoche celles que tu ne veux pas.</div>'+X.L.map(function(c,i){return '<button class="item" data-a="aitog" data-i="'+i+'" aria-pressed="'+!!X.on[i]+'" style="border:0;background:var(--inset);text-align:left;font:inherit;color:inherit;opacity:'+(X.on[i]?1:.45)+'"><span class="rbadge sm" style="background:'+(X.on[i]?'var(--acc)':'var(--track)')+'">'+(X.on[i]?'✓':'')+'</span><span class="b"><span class="t" style="display:block">'+esc(c.q)+'</span><span class="s">'+(c.type==='qcm'?'QCM · ':'')+esc(c.a)+'</span></span></button>'}).join('')+'<div class="acts"><button class="btn" data-a="aiadd">Ajouter</button><button class="btn primary" data-a="aiadd" data-quiz="1">Ajouter et faire le quiz</button></div>')},
+ aitog:function(d){ui.ai.on[+d.i]=ui.ai.on[+d.i]?0:1;A.aishow()},
+ aiadd:function(d){var X=ui.ai,n=0,t=todayK();X.L.forEach(function(c,i){if(!X.on[i])return;var k={id:uid(),s:X.s,ch:X.ch,ty:c.type==='qcm'?'qcm':'q',q:c.q,a:c.a,due:t,reps:0,ai:1};if(c.type==='qcm')k.w=c.w.slice(0,4);E.cards.push(k);n++});save();closeSheet();ui.ai=null;toast(n+' carte'+(n>1?'s ajoutées':' ajoutée'));if(d.quiz&&n){ui.cs=null;location.hash='#cartes/'+X.s+'/'+X.ch}else rer()},
  /* objectifs */
  /* La Cervelle : boucle du soir */
  prio:function(d){var y=E.bilan[addD(todayK(),-1)];if(!y)return;y.pd=y.pd||{};y.pd[d.i]=!y.pd[d.i];save();rer()},
