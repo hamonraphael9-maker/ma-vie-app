@@ -186,7 +186,9 @@ function fixedOn(d){
  var a=ascend();if(a&&a.tasks)a.tasks.forEach(function(t){if(t.date===d&&t.time&&!t.done)f.push({t:tmin(t.time),min:30,l:t.title,fx:1})});
  return f.sort(function(x,y){return x.t-y.t});
 }
-function edtOn(d){var w=parse(d).getDay();return E.edt.filter(function(c){return c.w===w}).sort(function(a,b){return a.a<b.a?-1:1})}
+/* parité de la semaine, pour les cours une semaine sur deux */
+function wkPar(d){return ((Math.floor(diffD('2024-01-01',mondayOf(d))/7)%2)+2)%2}
+function edtOn(d){var w=parse(d).getDay(),q=wkPar(d);return E.edt.filter(function(c){return c.w===w&&(c.p==null||c.p===q)}).sort(function(a,b){return a.a<b.a?-1:1})}
 function soir(d){
  d=d||todayK();var bl=[];
  evBlocks(d).forEach(function(e){var v=addD(e.d,-1)===d;bl.push({id:'p:'+e.id+':'+d,ref:e,kind:'ev',s:e.s,ch:e.ch,l:isDev(e)?'Devoir':v?'Veille':'Prépa',t:isDev(e)?e.t:(v?'Veille · ':'')+e.t,min:e.plan[d]+(E.add['p:'+e.id+':'+d]||0),dn:!!(e.pd&&e.pd[d]),m:evMeth(e,v),urg:diffD(d,e.d)<=2,due:e.d})});
