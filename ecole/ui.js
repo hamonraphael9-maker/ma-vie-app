@@ -2,13 +2,14 @@
 'use strict';
 var ui={tab:'jour',dir:'',sel:null,wk:null,view:'sem',dt:'rap',mo:null,draft:null,chSel:{},cs:null,cd:null,src:'',sim:{v:'',e:''}};
 var IC={
+ search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',
  home:'<path d="M4 11l8-7 8 7v9H4z"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',book:'<path d="M5 4h9a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h9"/>',
  cards:'<rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 4h11a2 2 0 012 2v11"/>',flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="M15 5l-7 7 7 7"/>',play:'<path d="M8 5l11 7-11 7z"/>',next:'<path d="M9 5l7 7-7 7"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',check:'<path d="M5 12l5 5 9-10"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',img:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>',star:'<path d="M12 4l2.4 5 5.6.8-4 3.9.9 5.5L12 16.6 7.1 19.2 8 13.7 4 9.8 9.6 9z"/>'
 };
 var ico=function(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+IC[n]+'</svg>'};
 var TABS=[['jour','Aujourd’hui','home'],['semaine','Semaine','cal'],['matieres','Matières','book'],['reviser','Réviser','cards'],['objectifs','Objectifs','flag']];
-var PARENT={bilan:'jour',ajout:'semaine',m:'matieres',cours:'matieres',carte:'matieres',seance:'reviser',cartes:'reviser'};
+var PARENT={bilan:'jour',cahier:'matieres',recherche:'matieres',ajout:'semaine',m:'matieres',cours:'matieres',carte:'matieres',seance:'reviser',cartes:'reviser'};
 var cap=function(s){return s.charAt(0).toUpperCase()+s.slice(1)};
 var R=function(){return (location.hash||'#jour').slice(1).split('/').map(decodeURIComponent)};
 var hdr=function(title,subt,right,back){return '<div class="top">'+(back?'<a class="iconbtn" href="#'+back+'" aria-label="Retour">'+ico('back')+'</a>':'')+'<div class="tt"><h1>'+esc(title)+'</h1>'+(subt?'<div class="sub">'+subt+'</div>':'')+'</div>'+(right||'')+'</div>'};
@@ -144,7 +145,7 @@ function vAjout(){
 /* ---------- Matières ---------- */
 function delta(a,b){if(a==null||b==null)return '';var x=Math.round((a-b)*10)/10;return x===0?'=':(x>0?'+':'−')+nf(Math.abs(x))}
 function vMatieres(){
- var t=todayK(),G=trimAvgs(),h=hdr('Matières','Trimestre '+G.n+' · Terminale générale','<button class="iconbtn acc" data-a="note" aria-label="Ajouter une note">'+ico('plus')+'</button>');
+ var t=todayK(),G=trimAvgs(),h=hdr('Matières','Trimestre '+G.n+' · Terminale générale','<a class="iconbtn" href="#recherche" aria-label="Chercher dans mes cours">'+ico('search')+'</a><button class="iconbtn acc" data-a="note" aria-label="Ajouter une note">'+ico('plus')+'</button>');
  /* courbe de la moyenne générale, mois par mois depuis septembre */
  var y0=schoolStart(t),pts=[],d=parse(y0);while(key(d)<=t){var e=key(new Date(d.getFullYear(),d.getMonth()+1,0));var v=genAvg(y0,e);if(v!=null)pts.push([MC[d.getMonth()],v]);d.setMonth(d.getMonth()+1)}
  h+='<section class="night"><div class="row"><span class="lbl">Moyenne générale</span><span class="small mute">'+(G.prev!=null&&G.cur!=null?delta(G.cur,G.prev)+' depuis le T'+(G.n-1):'')+'</span></div>';
@@ -174,6 +175,7 @@ function vMatiere(){
  h+=gs.length?'<div class="gbars">'+gs.map(function(g){var v=g.v/(g.on||20)*20;return '<button class="gbar" data-a="note" data-id="'+g.id+'" style="border:0;background:none;font:inherit;color:inherit;padding:0" aria-label="'+esc(nf(g.v)+' sur '+(g.on||20)+', '+dShort(g.d))+'"><i style="height:'+(v/20*80)+'%;background:'+S.c+'"></i><b class="small">'+nf(g.v)+(g.on&&g.on!==20?'/'+g.on:'')+'</b></button>'}).join('')+'</div>':'<div class="empty">Pas encore de note ce trimestre.</div>';
  h+='<button class="btn sm ghost" data-a="note" data-s="'+s+'" style="align-self:flex-start">+ Note</button></section>';
  h+='<section class="card"><div class="row"><h2 class="h2">Programme</h2><span class="small mute">'+chs.filter(function(c){return c.st==='ok'}).length+' sur '+chs.length+' maîtrisé'+(chs.filter(function(c){return c.st==='ok'}).length>1?'s':'')+'</span></div><div class="chgrid">'+chs.map(function(c,i){return '<button class="chb st-'+(c.st||'')+'" data-a="chsel" data-s="'+s+'" data-id="'+c.id+'" aria-pressed="'+(c.id===cid)+'" aria-label="Chapitre '+(i+1)+' : '+esc(c.n)+'"><b>'+(i+1)+'</b><span>'+esc(c.sh||c.n)+'</span></button>'}).join('')+'<button class="chb add" data-a="chedit" data-s="'+s+'" aria-label="Ajouter un chapitre"><b>+</b><span>Chapitre</span></button></div><div class="legend"><span><i class="st-ok"></i>maîtrisé</span><span><i class="st-revoir"></i>à revoir</span><span><i class="st-cours"></i>en cours</span><span><i class="st-"></i>pas vu</span></div></section>';
+ h+='<a class="btn" href="#cahier/'+s+'">Mon cahier de '+esc(S.n)+'</a>';
  var c=chOf(s,cid);if(!c)return h;
  var C=E.cours[s+'|'+c.id]||{},ev=E.ev.filter(function(e){return e.s===s&&e.ch===c.id&&e.d>=t}).sort(function(a,b){return a.d<b.d?-1:1})[0];
  var steps=[];(C.dates||[]).forEach(function(d){steps.push({d:d,k:'Cours',t:'Cours en classe',dn:1})});
@@ -194,18 +196,64 @@ function vMatiere(){
 
 /* ---------- Mon cours ---------- */
 var DOCK={word:['W','#2B579A','Word'],gdoc:['G','#1A73E8','Google Docs'],pdf:['PDF','#B5542C','PDF'],img:['IMG','#7A7A3A','Photo'],link:['ENT','#6A665C','Lien']};
+/* ---------- Mon cours : cahier structuré ---------- */
+var BLK={
+ def:function(){return '<div class="b-def"><b>Mot</b> : sa définition</div><p><br></p>'},
+ prop:function(){return '<div class="b-prop">Propriété ou formule</div><p><br></p>'},
+ ex:function(){return '<div class="b-ex">Exemple</div><p><br></p>'},
+ key:function(){return '<blockquote>Je retiens : </blockquote><p><br></p>'},
+ date:function(){return '<p class="cdate">Cours du '+esc(dLong(todayK()))+'</p><p><br></p>'}
+};
+var TPL='<p><b>Problématique :</b> …</p><h3>Titre de la première partie</h3><p>…</p><h3>Titre de la deuxième partie</h3><p>…</p><blockquote>Je retiens : …</blockquote>';
+function htmlDoc(h){var d=document.createElement('div');d.innerHTML=(h||'').replace(/<img[^>]*>/g,'').replace(/(<\/(?:p|div|h\d|li|blockquote)>)/g,' $1');return d}
+function plain(h){var d=htmlDoc(h);return (d.textContent||'').replace(/\s+/g,' ').trim()}
+function defsOf(h){var o=[];[].forEach.call(htmlDoc(h).querySelectorAll('.b-def'),function(e){var b=e.querySelector('b'),t=b?b.textContent.trim():'',x=(e.textContent||'').trim();if(t&&t!=='Mot')o.push([t,x.slice(t.length).replace(/^\s*[:–-]\s*/,'')])});return o}
 function vCours(){
  var r=R(),s=r[1],c=chOf(s,r[2]);if(!c)return hdr('Mon cours','',null,'matieres');
- var C=E.cours[s+'|'+c.id]||(E.cours[s+'|'+c.id]={html:'',fiche:[],docs:[]}),last=(C.dates||[]).slice(-1)[0];
+ var C=E.cours[s+'|'+c.id]||(E.cours[s+'|'+c.id]={html:'',fiche:[],docs:[]}),t=todayK();
+ /* un cours eu aujourd'hui : son en-tête daté s'ajoute tout seul */
+ var mk='Cours du '+dLong(t);if(C.html&&(C.dates||[]).indexOf(t)>=0&&C.html.indexOf(mk)<0){C.html+='<p class="cdate">'+esc(mk)+'</p><p><br></p>';save()}
  var html=(C.html||'').replace(/<img data-img="([^"]+)"[^>]*>/g,function(m,id){return '<img data-img="'+id+'" src="'+(IMG[id]||'')+'" alt="Photo du cours">'});
- var h=hdr('Mon cours',esc(sub(s).n)+' · chapitre '+chIdx(s,c.id),'<span class="small mute" id="saved"></span>','m/'+s+'/'+c.id);
- if(last)h+='<div class="small mute">Cours du '+esc(dLong(last))+'</div>';
- h+='<div><div class="tools" role="toolbar" aria-label="Mise en forme"><button data-a="fmt" data-v="h3" aria-label="Titre">T</button><button data-a="fmt" data-v="bold" aria-label="Gras"><b>G</b></button><button data-a="fmt" data-v="mark" aria-label="Surligner"><span style="background:var(--gold-soft);padding:0 4px;border-radius:3px">S</span></button><button data-a="fmt" data-v="ul" aria-label="Liste">'+ico('list')+'</button><button data-a="fmt" data-v="photo" aria-label="Ajouter une photo">'+ico('img')+'</button><button data-a="fmt" data-v="key" aria-label="À retenir">'+ico('star')+'</button></div>';
- h+='<div class="ed" id="ed" contenteditable="true" data-s="'+s+'" data-ch="'+c.id+'" data-ph="Écris ton cours ici. Sélectionne une phrase pour l’ajouter à ta fiche ou en faire une carte." spellcheck="true">'+html+'</div></div>';
- h+='<section class="card"><div class="row"><h2 class="h2">Documents liés</h2><span class="small mute">'+(C.docs||[]).length+'</span></div>';
+ var chs=E.ch[s]||[],ix=chIdx(s,c.id),pv=chs[ix-2],nx=chs[ix];
+ var h=hdr(c.n,esc(sub(s).n)+' · chapitre '+ix,'<span class="small mute" id="saved"></span>','m/'+s+'/'+c.id);
+ var hs=[].map.call(htmlDoc(C.html).querySelectorAll('h3,h4'),function(e){return [e.tagName,e.textContent.trim()]}),n3=0,n4=0,RO=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+ if(hs.length>1)h+='<details class="card toc nopr"><summary class="h2">Sommaire</summary>'+hs.map(function(x,i){var lab=x[0]==='H3'?(RO[n3++]||n3)+'. ':(n4=(x[0]==='H4'&&i&&hs[i-1][0]==='H3'?1:n4+1))+'. ';if(x[0]==='H3')n4=0;return '<button data-a="toc" data-i="'+i+'" class="'+(x[0]==='H4'?'sub':'')+'">'+esc(lab+x[1])+'</button>'}).join('')+'</details>';
+ var tb=[['h3','Partie','I.'],['h4','Sous-partie','1.'],['bold','Gras','<b>G</b>'],['mark','Surligner','<span style="background:var(--gold-soft);padding:0 4px;border-radius:3px">S</span>'],['ul','Liste',ico('list')],['def','Définition','Déf'],['prop','Propriété ou formule','Prop'],['ex','Exemple','Ex'],['key','À retenir',ico('star')],['photo','Photo ou schéma',ico('img')],['date','Date du cours',ico('cal')]];
+ h+='<div><div class="tools nopr"'+(ui.rev?' hidden':'')+' role="toolbar" aria-label="Mise en forme">'+tb.map(function(x){return '<button data-a="fmt" data-v="'+x[0]+'" aria-label="'+x[1]+'" title="'+x[1]+'">'+x[2]+'</button>'}).join('')+'</div>';
+ h+='<div class="ed'+(ui.rev?' rev':'')+'" id="ed" contenteditable="'+(ui.rev?'false':'true')+'" data-s="'+s+'" data-ch="'+c.id+'" data-ph="Écris ton cours ici. Sélectionne une phrase pour l’ajouter à ta fiche ou en faire une carte." spellcheck="true">'+html+'</div></div>';
+ if(C.html&&plain(C.html).length>30)h+='<div class="acts nopr" style="justify-content:stretch"><button class="btn wide'+(ui.rev?' primary':'')+'" data-a="revmode">'+(ui.rev?'Fin du mode révision':'Mode révision : tout est caché')+'</button><button class="btn primary wide" data-a="revnow" data-s="'+s+'" data-id="'+c.id+'">Réviser ce chapitre</button></div>';
+ if(!C.html)h+='<button class="btn ghost nopr" data-a="tpl">Partir du modèle : problématique, parties, je retiens</button>';
+ h+='<section class="card nopr"><div class="row"><h2 class="h2">Documents liés</h2><span class="small mute">'+(C.docs||[]).length+'</span></div>';
  h+=(C.docs||[]).map(function(d,i){return [d,i]}).sort(function(a,b){return (b[0].id===C.main)-(a[0].id===C.main)}).map(function(z){var d=z[0],i=z[1],k=DOCK[d.k]||DOCK.link,mn=C.main&&C.main===d.id;return '<div class="doc"><button class="x" data-a="dstar" data-s="'+s+'" data-id="'+c.id+'" data-i="'+i+'" aria-label="'+(mn?'Source principale':'Choisir comme source principale')+'" aria-pressed="'+!!mn+'" style="border:0;background:none;min-width:32px;min-height:36px;font-size:18px;color:'+(mn?'var(--gold)':'var(--track)')+'">★</button><span class="dico" style="background:'+k[1]+'" aria-hidden="true">'+k[0]+'</span><div style="flex:1;min-width:0"><b class="small" style="display:block">'+esc(d.t)+'</b><span class="xs mute">'+(mn?'source principale · ':'')+esc(k[2])+(d.at?' · ajouté le '+dShort(d.at):'')+'</span></div><button class="btn sm" data-a="dopen" data-s="'+s+'" data-id="'+c.id+'" data-i="'+i+'">Ouvrir</button><button class="x" data-a="ddel" data-s="'+s+'" data-id="'+c.id+'" data-i="'+i+'" aria-label="Retirer" style="border:0;background:none;color:var(--mute);min-width:36px;min-height:36px">×</button></div>'}).join('');
- h+='<div class="chips"><button class="chip" data-a="dadd" data-k="word">+ Word</button><button class="chip" data-a="dadd" data-k="gdoc">+ Google Docs</button><button class="chip" data-a="dfile">+ PDF ou photo</button><button class="chip" data-a="dadd" data-k="link">+ Lien</button></div><span class="xs mute">Un fichier Word s’ouvre dans l’appli Word. Les photos et les PDF sont gardés dans ta sauvegarde.</span></section>';
+ h+='<div class="chips"><button class="chip" data-a="dadd" data-k="word">+ Word</button><button class="chip" data-a="dadd" data-k="gdoc">+ Google Docs</button><button class="chip" data-a="dfile">+ PDF ou photo</button><button class="chip" data-a="dadd" data-k="link">+ Lien</button></div></section>';
+ h+='<div class="acts nopr" style="justify-content:space-between">'+(pv?'<a class="btn ghost sm" href="#cours/'+s+'/'+pv.id+'">← Chapitre '+(ix-1)+'</a>':'<span></span>')+'<button class="btn ghost sm" data-a="print">PDF</button>'+(nx?'<a class="btn ghost sm" href="#cours/'+s+'/'+nx.id+'">Chapitre '+(ix+1)+' →</a>':'<span></span>')+'</div>';
  return h;
+}
+
+/* ---------- Mon cahier : une matière, tous ses chapitres + lexique ---------- */
+function vCahier(){
+ var s=R()[1],S=sub(s),chs=E.ch[s]||[],all=[];
+ var h=hdr('Mon cahier',esc(S.n)+' · '+chs.length+' chapitre'+(chs.length>1?'s':''),'<a class="iconbtn" href="#recherche" aria-label="Chercher">'+ico('search')+'</a>','m/'+s);
+ h+='<section class="card">'+(chs.length?chs.map(function(c,i){var C=E.cours[s+'|'+c.id]||{},df=defsOf(C.html),w=plain(C.html).split(' ').filter(Boolean).length,nd=(C.dates||[]).length;df.forEach(function(x){all.push([x[0],x[1],i+1,c.id])});
+   return '<a class="subrow" href="#cours/'+s+'/'+c.id+'" style="grid-template-columns:auto 1fr auto"><span class="chb st-'+(c.st||'')+'" style="width:36px;height:36px;min-height:0;padding:0"><b>'+(i+1)+'</b></span><span style="min-width:0"><b style="display:block">'+esc(c.n)+'</b><span class="xs mute">'+(w?nd+' cours · '+(df.length?df.length+' déf. · ':'')+(C.mod?'modifié '+dRel(key(new Date(C.mod))):''):'pas encore écrit')+'</span></span>'+ico('next')+'</a>'}).join(''):'<div class="empty">Ajoute tes chapitres dans la matière.</div>')+'</section>';
+ if(all.length){all.sort(function(a,b){return a[0].localeCompare(b[0],'fr')});
+  h+='<section class="card"><div class="row"><h2 class="h2">Lexique</h2><span class="small mute">'+all.length+' mot'+(all.length>1?'s':'')+'</span></div>'+all.map(function(x){return '<a href="#cours/'+s+'/'+x[3]+'" style="display:block;color:inherit;text-decoration:none;padding:6px 0;border-top:1px solid var(--line)"><b>'+esc(x[0])+'</b> <span class="xs mute">C'+x[2]+'</span><div class="small">'+esc(x[1])+'</div></a>'}).join('')+'</section>'}
+ return h;
+}
+
+/* ---------- Recherche dans tous les cours ---------- */
+function searchRes(q){
+ q=(q||'').trim();if(q.length<2)return '<div class="empty">Tape au moins 2 lettres : un mot, une notion, une définition.</div>';
+ var n=function(x){return x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')},qq=n(q),out=[];
+ SUBJ.forEach(function(S){(E.ch[S.id]||[]).forEach(function(c,i){var C=E.cours[S.id+'|'+c.id]||{},tx=plain(C.html)+' '+(C.fiche||[]).join(' · '),nt=n(tx),k=nt.indexOf(qq),inT=n(c.n).indexOf(qq)>=0;if(k<0&&!inT)return;
+  var a=Math.max(0,k-50),sn=k<0?'':(a?'…':'')+esc(tx.slice(a,k))+'<mark>'+esc(tx.slice(k,k+q.length))+'</mark>'+esc(tx.slice(k+q.length,k+q.length+70))+'…';
+  out.push('<a class="item" href="#cours/'+S.id+'/'+c.id+'" style="background:'+S.s+'33;padding:10px;text-decoration:none;color:inherit;display:block"><span class="small" style="font-weight:700;color:'+S.c+'">'+esc(S.n)+' · chapitre '+(i+1)+'</span><span class="t" style="display:block">'+esc(c.n)+'</span>'+(sn?'<span class="s" style="display:block">'+sn+'</span>':'')+'</a>')})});
+ return out.length?out.join(''):'<div class="empty">Rien trouvé pour « '+esc(q)+' ».</div>';
+}
+function vRecherche(){
+ var h=hdr('Chercher','Dans tous tes cours et tes fiches','','matieres');
+ h+='<input class="input" id="q" type="search" placeholder="Méiose, vecteur vitesse, Kant…" value="'+esc(ui.q||'')+'" autocomplete="off">';
+ return h+'<div id="res" style="display:flex;flex-direction:column;gap:8px">'+searchRes(ui.q)+'</div>';
 }
 
 /* ---------- Nouvelle carte ---------- */
@@ -347,7 +395,7 @@ function vObjectifs(){
 }
 
 /* ---------- rendu et navigation ---------- */
-var VIEWS={jour:vJour,bilan:vBilan,semaine:vSemaine,ajout:vAjout,matieres:vMatieres,m:vMatiere,cours:vCours,carte:vCarte,reviser:vReviser,seance:vSeance,cartes:vCartes,objectifs:vObjectifs};
+var VIEWS={jour:vJour,bilan:vBilan,cahier:vCahier,recherche:vRecherche,semaine:vSemaine,ajout:vAjout,matieres:vMatieres,m:vMatiere,cours:vCours,carte:vCarte,reviser:vReviser,seance:vSeance,cartes:vCartes,objectifs:vObjectifs};
 var lastTab='',enterDone=false;
 function tabOf(r){return PARENT[r]||r}
 var rendering=false;
@@ -373,7 +421,7 @@ window.addEventListener('hashchange',function(){
  var r=R()[0],o=prevR.split('/')[0],ti=function(x){var k=-1;TABS.forEach(function(t,i){if(t[0]===tabOf(x))k=i});return k};
  if(o&&o!==r){var a=ti(o),b=ti(r);ui.dir=b>a?'l':b<a?'r':'u'}
  if(r!=='seance'){ui.miss='';ui.sc=0}
- if(r!=='carte')ui.src='';
+ if(r!=='carte')ui.src='';if(r!=='cours')ui.rev=false;
  prevR=location.hash.slice(1);render();
 });
 
@@ -422,7 +470,7 @@ function sChap(s,id){
 function readFile(accept,cb){var i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=function(){if(i.files[0])cb(i.files[0])};i.click()}
 function shrink(file,cb){var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.78))};im.src=fr.result};fr.readAsDataURL(file)}
 function curCours(){var r=R();return E.cours[r[1]+'|'+r[2]]}
-function edSave(){var ed=$('#ed');if(!ed)return;var C=curCours();if(!C)return;C.html=ed.innerHTML.replace(/<img data-img="([^"]+)"[^>]*>/g,'<img data-img="$1">');save();var s=$('#saved');if(s)s.textContent='enregistré'}
+function edSave(){var ed=$('#ed');if(!ed)return;var C=curCours();if(!C)return;C.mod=Date.now();C.html=ed.innerHTML.replace(/<img data-img="([^"]+)"[^>]*>/g,'<img data-img="$1">');save();var s=$('#saved');if(s)s.textContent='enregistré'}
 var edT=null;
 
 /* ---------- actions ---------- */
@@ -467,7 +515,7 @@ var A={
  fdel:function(d){E.cours[d.s+'|'+d.id].fiche.splice(+d.i,1);save();rer()},
  /* mon cours */
  fmt:function(d){var ed=$('#ed');if(!ed)return;ed.focus();
-  if(d.v==='h3')document.execCommand('formatBlock',false,'h3');else if(d.v==='bold')document.execCommand('bold');else if(d.v==='ul')document.execCommand('insertUnorderedList');else if(d.v==='key')document.execCommand('formatBlock',false,'blockquote');
+  if(d.v==='h3'||d.v==='h4')document.execCommand('formatBlock',false,d.v);else if(BLK[d.v])document.execCommand('insertHTML',false,BLK[d.v]());else if(d.v==='bold')document.execCommand('bold');else if(d.v==='ul')document.execCommand('insertUnorderedList');else if(d.v==='key')document.execCommand('formatBlock',false,'blockquote');
   else if(d.v==='mark'){var s=window.getSelection();if(s.rangeCount&&!s.isCollapsed){var m=document.createElement('mark');try{s.getRangeAt(0).surroundContents(m)}catch(e){document.execCommand('hiliteColor',false,'#F3E6C4')}}}
   else if(d.v==='photo'){var sel=window.getSelection(),rg=sel.rangeCount?sel.getRangeAt(0):null;readFile('image/*',function(f){shrink(f,function(u){var id='c'+uid();IMG[id]=u;imgSave();var im=document.createElement('img');im.setAttribute('data-img',id);im.src=u;im.alt='Photo du cours';if(rg&&ed.contains(rg.startContainer))rg.insertNode(im);else ed.appendChild(im);edSave()})});return}
   edSave()},
@@ -520,6 +568,11 @@ var A={
  cok:function(){var Q=ui.cs,id=Q.queue[Q.pos],c=E.cards.filter(function(x){return x.id===id})[0];if(!Q.missed[id]){cardOk(c);Q.ok++;E.cr[todayK()]=(E.cr[todayK()]||0)+1}Q.pos++;Q.show=false;save();rer();if(Q.pos>=Q.queue.length&&fxMode()!=='none')celebrate({eyebrow:'Cartes',big:Q.ok+'/'+Q.queue.filter(function(x,i,a){return a.indexOf(x)===i}).length,title:'Séance de cartes finie',conf:20})},
  cko:function(){var Q=ui.cs,id=Q.queue[Q.pos],c=E.cards.filter(function(x){return x.id===id})[0];if(!Q.missed[id]){cardKo(c);Q.missed[id]=1;E.cr[todayK()]=(E.cr[todayK()]||0)+1}Q.queue.push(id);Q.pos++;Q.show=false;save();rer()},
  csrestart:function(){ui.cs=null;rer()},
+ /* cahier */
+ toc:function(d){var e=document.querySelectorAll('#ed h3,#ed h4')[+d.i];if(e)e.scrollIntoView({behavior:'smooth',block:'center'})},
+ tpl:function(){var C=curCours();if(!C)return;C.html=TPL;C.mod=Date.now();save();rer()},
+ print:function(){edSave();window.print()},
+ revmode:function(){if(!ui.rev)edSave();ui.rev=!ui.rev;rer();if(ui.rev)toast('Récite chaque partie, puis touche-la pour vérifier')},
  /* objectifs */
  /* La Cervelle : boucle du soir */
  prio:function(d){var y=E.bilan[addD(todayK(),-1)];if(!y)return;y.pd=y.pd||{};y.pd[d.i]=!y.pd[d.i];save();rer()},
@@ -562,10 +615,12 @@ document.addEventListener('click',function(ev){
  var a=el.getAttribute('data-a');if(!A[a])return;ev.preventDefault();A[a](el.dataset,el);
  if(fxMode()!=='none'&&/^(cok|rate|chsel|pday|hide|prio|qpick)$/.test(a)){var q=document.querySelector('[data-a="'+a+'"]'+(el.dataset.v?'[data-v="'+el.dataset.v+'"]':'')+(el.dataset.d?'[data-d="'+el.dataset.d+'"]':'')+(el.dataset.id?'[data-id="'+el.dataset.id+'"]':'')+(el.dataset.i?'[data-i="'+el.dataset.i+'"]':''));if(q)q.classList.add('pop')}
 });
+document.addEventListener('click',function(ev){var ed=ev.target.closest&&ev.target.closest('#ed.rev');if(!ed)return;var b=ev.target.closest('#ed.rev > *');if(b)b.classList.toggle('shown')});
+document.addEventListener('mousedown',function(ev){if(ev.target.closest&&ev.target.closest('.tools'))ev.preventDefault()});
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&!$('#modal').hidden)closeSheet();if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('.tl[data-a]')){ev.preventDefault();ev.target.click()}});
 document.addEventListener('change',function(ev){var el=ev.target.closest('[data-c]');if(!el)return;var c=el.getAttribute('data-c');
  if(c==='dset'){if(el.dataset.k==='t')ui.draft.t=el.value;else A.dset({k:el.dataset.k,v:el.value})}else if(c==='sim')A.sim({k:el.dataset.k,v:el.value});else if(c==='cset'){ui.cd[el.dataset.k]=el.value;if(el.dataset.k==='txt'){ui.cd.hid={};rer()}}else if(c==='mask'){ui.cd.masks[+el.dataset.i].t=el.value}});
-document.addEventListener('input',function(ev){var el=ev.target;if(el.id==='ed'){clearTimeout(edT);var s=$('#saved');if(s)s.textContent='…';edT=setTimeout(edSave,700)}else if(el.matches('[data-c=cset]'))ui.cd[el.dataset.k]=el.value;else if(el.matches('[data-c=mask]'))ui.cd.masks[+el.dataset.i].t=el.value;else if(el.matches('[data-c=dset]')&&el.dataset.k==='t')ui.draft.t=el.value;else if(el.id==='miss')ui.miss=el.value});
+document.addEventListener('input',function(ev){var el=ev.target;if(el.id==='q'){ui.q=el.value;var rs=$('#res');if(rs)rs.innerHTML=searchRes(ui.q);return}if(el.id==='ed'){clearTimeout(edT);var s=$('#saved');if(s)s.textContent='…';edT=setTimeout(edSave,700)}else if(el.matches('[data-c=cset]'))ui.cd[el.dataset.k]=el.value;else if(el.matches('[data-c=mask]'))ui.cd.masks[+el.dataset.i].t=el.value;else if(el.matches('[data-c=dset]')&&el.dataset.k==='t')ui.draft.t=el.value;else if(el.id==='miss')ui.miss=el.value});
 document.addEventListener('click',function(ev){var s=ev.target.closest&&ev.target.closest('#sch');if(!s||!ui.cd)return;var r=s.getBoundingClientRect();ui.cd.masks.push({x:Math.round((ev.clientX-r.left)/r.width*1000)/10,y:Math.round((ev.clientY-r.top)/r.height*1000)/10,t:''});rer();setTimeout(function(){var i=document.querySelectorAll('[data-c=mask]');if(i.length)i[i.length-1].focus()},50)});
 document.addEventListener('selectionchange',function(){var ed=$('#ed');if(!ed)return hideSel();var s=window.getSelection();if(!s.rangeCount||s.isCollapsed||!ed.contains(s.anchorNode)||!String(s).trim()){clearTimeout(ui.hsT);ui.hsT=setTimeout(hideSel,400);return}clearTimeout(ui.hsT);ui.selTxt=String(s).trim();if($('#selbar'))return;var b=document.createElement('div');b.id='selbar';b.className='selbar';b.innerHTML='<button class="btn sm light" data-a="selfiche">Ajouter à ma fiche</button><button class="btn sm light" data-a="selcarte">Créer une carte</button>';b.addEventListener('mousedown',function(e){e.preventDefault()});document.body.appendChild(b)});
 window.addEventListener('pagehide',function(){if($('#ed'))edSave()});
