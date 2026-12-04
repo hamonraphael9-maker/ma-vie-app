@@ -48,7 +48,6 @@ function vJour(){
  /* Prêt pour… */
  var nx=E.ev.filter(function(e){return e.d>=t&&!isDev(e)}).sort(function(a,b){return a.d<b.d?-1:1}).slice(0,3);
  if(nx.length)h+='<div style="display:flex;flex-direction:column;gap:8px"><div class="row"><h2 class="h2">Prêt pour…</h2><span class="small mute">révisions faites</span></div><div class="rings">'+nx.map(function(e){var o=sub(e.s);return '<a class="ringc" href="#semaine/'+e.d+'/ev">'+ring(prepPct(e),58,o.c,o.s)+'<b>'+esc(e.ty==='DS'?'DS '+o.ab:e.ty==='Oral'?'Oral '+o.ab:'Éval. '+o.ab)+'</b><span class="xs mute">'+esc(dRel(e.d))+'</span></a>'}).join('')+'</div></div>';
- h+=capJuin();
  return h;
 }
 
@@ -65,16 +64,6 @@ function vBilan(){
  h+='<section class="card"><div class="row"><h2 class="h2">Demain</h2><span class="small mute">'+(q.work.length?q.work.length+' prévu'+(q.work.length>1?'s':'')+' · '+dur(q.tot):'rien de prévu')+'</span></div><span class="small mute">Être stratège le soir : choisis tes 3 priorités pour ne pas t’embrouiller demain.</span>'+[0,1,2].map(function(i){return '<input class="input" id="pr'+i+'" value="'+esc(pr[i]||'')+'" placeholder="Priorité '+(i+1)+'">'}).join('')+'</section>';
  h+='<button class="btn primary" data-a="bilanok" style="min-height:52px">Valider le point du soir</button>';
  return h;
-}
-
-function capJuin(){
- var t=todayK(),end='2027-07-03';if(t>end)return '';
- var a=t.slice(0,8)+'01',span=diffD(a,end),x=function(k){return Math.max(0,Math.min(100,diffD(a,k)/span*100))};
- var m='',d=parse(a);while(key(d)<'2027-07-01'){var k=key(d);m+='<div class="xs mute" style="position:absolute;top:50px;left:'+x(k)+'%">'+MC[d.getMonth()]+'</div>';d.setMonth(d.getMonth()+1)}
- var v1=t<'2027-01-18'?['2027-01-18','vœux Parcoursup']:t<='2027-03-11'?['2027-03-11','fin des vœux']:t<'2027-06-01'?['2027-06-01','réponses Parcoursup']:null;
- var b1=t<'2027-06-14'?['2027-06-14','philo, puis le bac']:t<'2027-06-21'?['2027-06-21','grand oral']:null;
- var j=function(v,c){return v?'<div><div style="font:600 22px var(--disp)">J-'+diffD(t,v[0])+'</div><div class="legend"><span><i style="background:'+c+'"></i>'+v[1]+'</span></div></div>':''};
- return '<a class="card" href="#objectifs"><h2 class="h2">Cap sur juin</h2><div style="position:relative;height:72px"><div style="position:absolute;left:0;right:0;top:30px;height:10px;border-radius:99px;background:var(--track)"></div><div style="position:absolute;left:'+x('2027-01-18')+'%;width:'+(x('2027-03-11')-x('2027-01-18'))+'%;top:30px;height:10px;border-radius:99px;background:#D9A93B"></div><div style="position:absolute;left:'+x('2027-06-14')+'%;width:'+(x('2027-07-02')-x('2027-06-14'))+'%;top:30px;height:10px;border-radius:99px;background:#2E4372"></div><div style="position:absolute;left:calc('+x(t)+'% - 2px);top:22px;width:4px;height:26px;border-radius:2px;background:var(--terra)"></div><div class="xs" style="position:absolute;top:0;left:'+Math.min(x(t),75)+'%;font-weight:700;color:var(--terra)">Aujourd’hui</div>'+m+'</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+j(v1,'#D9A93B')+j(b1,'#2E4372')+'</div></a>';
 }
 
 /* ---------- Semaine ---------- */
@@ -280,7 +269,7 @@ function vReviser(){
  h+=p.work.length?p.work.map(function(b){var o=sub(b.s),m=b.m?meth(b.m).n:'';return '<div class="item'+(b.dn?' done':'')+'" style="background:'+o.s+'33;padding:8px">'+badge(b.l,b.s,1)+'<button class="b" data-a="'+(b.kind==='rem'?'editrem':'editev')+'" data-id="'+(b.kind==='rem'?b.id:b.ref.id)+'" style="border:0;background:none;text-align:left;font:inherit;color:inherit;padding:0;min-height:44px"><span class="row"><span class="small" style="font-weight:700;color:'+o.c+'">'+esc(o.n)+'</span>'+(b.late?'<span class="xs" style="color:var(--terra)">en retard de '+diffD(b.ref.d,t)+' j</span>':'')+'</span><span class="t" style="display:block">'+esc(b.kind==='rem'?chName(b.s,b.ref.ch)||o.n:b.ref.t)+'</span><span class="s">'+esc((m?m+' · ':'')+dur(b.min))+'</span></button>'+(b.dn?'<span class="xs mute">fait</span>':'<a class="play" style="width:44px;height:44px;background:var(--acc);color:var(--on-acc)" href="#seance/'+encodeURIComponent(b.id)+'" aria-label="Commencer '+esc(b.t)+'">'+ico('play')+'</a>')+'</div>'}).join(''):'<div class="empty">Aucun rappel aujourd’hui.</div>';
  if(p.work.length&&(p.cap||p.over||p.tired)&&todo.length)h+='<button class="btn ghost" data-a="light">Alléger : passer R3, R4 à demain</button>';
  h+='<a class="small" href="#semaine" style="color:var(--acc);font-weight:700">Tous tes rappels, jour par jour : Semaine, onglet Rappels</a></section>';
- var dc=dueCards();if(dc.length)h+='<a class="card" href="#cartes"><div class="row"><h2 class="h2">Cartes à revoir</h2><span class="small mute">'+dc.length+'</span></div><span class="small mute">Toutes matières mélangées, seulement celles dues aujourd’hui.</span></a>';
+ if(E.cards.length){var dc=dueCards().length;h+='<a class="card" href="#cartes"><div class="row"><h2 class="h2">Mes cartes</h2><span class="small mute">'+(dc?dc+' à faire':'à jour')+'</span></div><span class="small mute">Rangées par matière et chapitre.</span></a>'}
  h+='<section class="card"><div class="row"><h2 class="h2">Mes méthodes</h2><span class="small mute">une par rappel</span></div>'+meths().map(function(m){return '<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row"><b>'+esc(m.n)+'</b>'+(m.own?'<button class="x" data-a="mdelm" data-id="'+m.id+'" aria-label="Supprimer la méthode" style="border:0;background:none;color:var(--mute);min-width:36px;min-height:36px">×</button>':'')+'</div><div class="small mute">'+esc(m.d)+'</div></div>'}).join('')+'<button class="btn ghost" data-a="maddm">Ajouter ma méthode</button></section>';
  return h;
 }
@@ -339,18 +328,35 @@ function cardFront(c,show){
   return '<div class="q">'+esc(c.q)+'</div><div style="display:flex;flex-direction:column;gap:6px;width:100%">'+Q.opt.map(function(o,i){var ok=o===c.a,bg=show?(ok?'var(--sage);color:#fff':Q.pick===i?'var(--terra);color:#fff':'var(--track)'):'var(--track)';return '<button class="btn" data-a="qpick" data-i="'+i+'" style="justify-content:flex-start;text-align:left;background:'+bg+'"'+(show?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>'}
  return '<div class="q">'+esc(c.q)+'</div>'+(show?'<div class="lbl" style="margin-top:6px">Réponse</div><div style="font-size:17px">'+esc(c.a)+'</div>':'');
 }
+function ivTxt(n){return n<30?n+' j':n<365?Math.round(n/30)+' mois':(Math.round(n/36.5)/10+' an').replace('.',',')}
+function deckN(s,ch){var d=dueCards(s,ch),n=d.filter(function(c){return !c.reps}).length;return [n,d.length-n]}
+function deckCnt(x){return '<span class="dk"><b style="color:var(--acc)">'+x[0]+'</b><b style="color:var(--sage)">'+x[1]+'</b></span>'}
+function vPaquets(){
+ ui.cs=null;
+ var tot=dueCards().length,h=hdr('Cartes',tot?tot+' à faire aujourd’hui':'Rien à faire aujourd’hui','','reviser');
+ if(!E.cards.length)return h+'<div class="empty">Pas encore de carte. Crée-les depuis un chapitre, dans Matières.</div>';
+ if(tot)h+='<a class="btn primary" href="#cartes/tout" style="min-height:52px">Tout réviser · '+tot+'</a>';
+ h+='<div class="legend"><span><i style="background:var(--acc)"></i>nouvelles</span><span><i style="background:var(--sage)"></i>à revoir</span></div>';
+ SUBJ.forEach(function(S){var cs=E.cards.filter(function(c){return c.s===S.id});if(!cs.length)return;
+  var chs=(E.ch[S.id]||[]).filter(function(c){return cs.some(function(k){return k.ch===c.id})});
+  h+='<section class="card deck"><a class="dkrow" href="#cartes/'+S.id+'"><span class="sw" style="background:'+S.c+'"></span><b>'+esc(S.n)+'</b>'+deckCnt(deckN(S.id))+'</a>'+chs.map(function(c){var x=deckN(S.id,c.id);return '<a class="dkrow ch'+(x[0]+x[1]?'':' off')+'" href="#cartes/'+S.id+'/'+c.id+'"><span class="small">'+chIdx(S.id,c.id)+'. '+esc(c.n)+'</span>'+deckCnt(x)+'</a>'}).join('')+'</section>'});
+ return h;
+}
 function vCartes(){
- var r=R(),s=r[1]||'',ch=r[2]||'',k=s+'|'+ch;
+ var r=R(),s=r[1]==='tout'?'':r[1]||'',ch=r[2]||'',k=s+'|'+ch;
+ if(!r[1])return vPaquets();
  if(!ui.cs||ui.cs._k!==k)ui.cs={_k:k,queue:shuffle(dueCards(s,ch).map(function(c){return c.id})),pos:0,show:false,ok:0,missed:{}};
- var Q=ui.cs,back=s&&ch?'m/'+s+'/'+ch:'reviser',all=s?E.cards.filter(function(c){return c.s===s&&(!ch||c.ch===ch)}).length:E.cards.length;
- var h=hdr('Cartes',(s?esc(sub(s).n)+(ch?' · chapitre '+chIdx(s,ch):''):'Toutes matières')+' · '+Q.queue.length+' due'+(Q.queue.length>1?'s':'')+' aujourd’hui','',RUN&&RUN.id&&blockById(RUN.id)&&blockById(RUN.id).ch===ch?'seance/'+encodeURIComponent(RUN.id):back);
+ var Q=ui.cs,all=s?E.cards.filter(function(c){return c.s===s&&(!ch||c.ch===ch)}).length:E.cards.length;
+ var h=hdr('Cartes',(s?esc(sub(s).n)+(ch?' · chapitre '+chIdx(s,ch):''):'Toutes matières')+' · '+Q.queue.length+' à faire','',RUN&&RUN.id&&blockById(RUN.id)&&blockById(RUN.id).ch===ch?'seance/'+encodeURIComponent(RUN.id):'cartes');
  if(!Q.queue.length)return h+'<div class="empty">Aucune carte à revoir aujourd’hui.'+(all?' Tes '+all+' cartes attendent leur tour.':'')+'</div>'+(s&&ch?'<a class="btn primary" href="#carte/'+s+'/'+ch+'">Créer une carte</a>':'');
- if(Q.pos>=Q.queue.length)return h+'<section class="flash" style="text-align:center;align-items:center"><span class="lbl">Séance finie</span><div style="display:flex;gap:28px"><div><div style="font:600 34px var(--disp)">'+Q.ok+'</div><span class="small mute">sues du premier coup</span></div><div><div style="font:600 34px var(--disp)">'+Object.keys(Q.missed).length+'</div><span class="small mute">revues à la fin</span></div></div><span class="small mute">Celles que tu as ratées reviennent plus tôt. Celles que tu savais s’espacent un peu plus à chaque fois.</span></section><button class="btn" data-a="csrestart">Recommencer</button>';
+ if(Q.pos>=Q.queue.length)return h+'<section class="flash" style="text-align:center;align-items:center"><span class="lbl">Séance finie</span><div style="display:flex;gap:28px"><div><div style="font:600 34px var(--disp)">'+Q.ok+'</div><span class="small mute">sues du premier coup</span></div><div><div style="font:600 34px var(--disp)">'+Object.keys(Q.missed).length+'</div><span class="small mute">revues à la fin</span></div></div><span class="small mute">Plus c’est facile, plus la carte s’espace.</span></section><a class="btn" href="#cartes">Mes cartes</a>';
  var c=E.cards.filter(function(x){return x.id===Q.queue[Q.pos]})[0];if(!c){Q.pos++;return vCartes()}
  var stt=Q.missed[c.id]?'ratée tout à l’heure':!c.reps?'nouvelle':c.lapses&&c.iv<=2?'fragile':'à revoir';
  h+='<div><div class="row"><b class="small">Carte '+(Q.pos+1)+' sur '+Q.queue.length+'</b><span class="xs mute">'+esc(sub(c.s).ab)+' · '+({q:'Question',trou:'Texte à trous',sch:'Schéma',qcm:'QCM'})[c.ty]+' · '+stt+'</span></div><div class="prog" style="margin-top:6px"><i style="width:'+Math.round(Q.pos*100/Q.queue.length)+'%"></i></div></div>';
  h+='<section class="flash'+(Q.show?' flip':'')+'">'+cardFront(c,Q.show)+(Q.show||c.ty==='qcm'?'':'<span class="small mute">Réponds dans ta tête, puis retourne la carte.</span>')+'</section>';
- h+=Q.show?'<div class="rate" style="grid-template-columns:1fr 1fr"><button data-a="cko"><b>À revoir</b>dans quelques cartes</button><button data-a="cok" style="background:var(--acc);color:var(--on-acc)"><b>Je savais</b>revient dans '+(Q.missed[c.id]?1:nextIv(c))+' j</button></div>':(c.ty==='qcm'?'':'<button class="btn primary" data-a="creveal" style="min-height:52px">Voir la réponse</button>');
+ if(Q.show){var o=fAll(c),mis=Q.missed[c.id];
+  h+='<div class="rate" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+[[1,'À revoir','à la fin','color:var(--terra)'],[2,'Difficile'],[3,'Bien',0,'background:var(--acc);color:var(--on-acc)'],[4,'Facile']].map(function(b){return '<button data-a="cgrade" data-g="'+b[0]+'" style="'+(b[3]||'')+'"><b>'+b[1]+'</b>'+(b[2]||(mis?'demain':ivTxt(o[b[0]].iv)))+'</button>'}).join('')+'</div>'}
+ else if(c.ty!=='qcm')h+='<button class="btn primary" data-a="creveal" style="min-height:52px">Voir la réponse</button>';
  return h;
 }
 
@@ -382,15 +388,14 @@ function vObjectifs(){
  /* qualités */
  h+='<section class="card"><div class="row"><h2 class="h2">Mes qualités</h2><span class="small mute">note-toi chaque mois</span></div>'+QUAL.map(function(q){var v=(E.qual[q]||{}).v||0;return '<button class="row" data-a="qual" data-v="'+esc(q)+'" style="border:0;background:none;font:inherit;color:inherit;padding:0;min-height:36px;width:100%"><span class="small">'+esc(q)+'</span><span style="display:flex;gap:4px">'+[1,2,3,4,5].map(function(n){return '<i style="width:18px;height:8px;border-radius:4px;background:'+(n<=v?'var(--acc)':'var(--track)')+'"></i>'}).join('')+'</span></button>'}).join('')+'</section>';
  /* feuille de route */
- var O=E.obj,prog={voeux:O.voeux.length+' / 10',proj:(O.proj||0)+' / 3',eps:O.eps.length+' / '+O.epsN,go:O.go.filter(Boolean).length+' / 2'};
- var rows=ROAD.map(function(r){return {d:r.k==='e'?(O.epsD||'2027-05-28'):r.d,e:r.e,t:r.t,s:r.s,k:r.k,pr:r.pr,eps:r.k==='e'&&!O.epsD}}).sort(function(a,b){return a.d<b.d?-1:1}),here=false,hh='';
+ var O=E.obj,prog={voeux:O.voeux.length+' / 10',proj:(O.proj||0)+' / 3',go:O.go.filter(Boolean).length+' / 2'};
+ var rows=ROAD.slice().sort(function(a,b){return a.d<b.d?-1:1}),here=false,hh='';
  rows.forEach(function(r){if(!here&&r.d>t){here=true;hh+='<div class="rm here"><span class="d">'+dShort(t)+'</span><span class="dot" style="background:var(--terra)"></span><b class="small" style="color:var(--terra)">Tu es ici</b><span></span></div>'}
   var past=(r.e||r.d)<t,j=diffD(t,r.d);
-  hh+='<div class="rm'+(past?' past':'')+'"><span class="d">'+(r.eps?'Fin du cycle':parse(r.d).getDate()+' '+MC[parse(r.d).getMonth()]+(r.e?' → '+parse(r.e).getDate()+' '+MC[parse(r.e).getMonth()]:''))+'</span><span class="dot" style="background:'+RK[r.k]+'"></span><div><b class="small" style="display:block">'+esc(r.t)+'</b><span class="xs mute">'+(j>0&&j<400&&!r.eps?'J-'+j+(r.s?' · ':''):'')+esc(r.s)+'</span></div><span class="xs" style="font-weight:700">'+(r.pr?prog[r.pr]:'')+'</span></div>'});
- h+='<section class="card"><h2 class="h2">Feuille de route</h2><div class="legend"><span><i style="background:'+RK.p+'"></i>Parcoursup</span><span><i style="background:'+RK.b+'"></i>bac</span><span><i style="background:'+RK.e+'"></i>EPS</span></div><div class="road">'+hh+'</div></section>';
+  hh+='<div class="rm'+(past?' past':'')+'"><span class="d">'+parse(r.d).getDate()+' '+MC[parse(r.d).getMonth()]+(r.e?' → '+parse(r.e).getDate()+' '+MC[parse(r.e).getMonth()]:'')+'</span><span class="dot" style="background:'+RK[r.k]+'"></span><div><b class="small" style="display:block">'+esc(r.t)+'</b><span class="xs mute">'+(j>0&&j<400?'J-'+j+(r.s?' · ':''):'')+esc(r.s)+'</span></div><span class="xs" style="font-weight:700">'+(r.pr?prog[r.pr]:'')+'</span></div>'});
+ h+='<section class="card"><h2 class="h2">Feuille de route</h2><div class="legend"><span><i style="background:'+RK.p+'"></i>Parcoursup</span><span><i style="background:'+RK.b+'"></i>bac</span></div><div class="road">'+hh+'</div></section>';
  var vp=Math.min(1,(O.voeux.length/10)*.6+((O.proj||0)/3)*.4);
- h+='<div class="rings"><button class="ringc" data-a="voeux" style="font:inherit">'+ring(vp,52,'#D9A93B','#F3E6C4')+'<b>Vœux</b><span class="xs mute">'+esc(O.voeux.length?O.voeux.slice(0,3).join(', '):'à choisir')+'</span></button><button class="ringc" data-a="go" style="font:inherit">'+ring(O.go.filter(Boolean).length/2,52,'#2E4372','#DDE3EF')+'<b>Grand oral</b><span class="xs mute">questions</span></button><button class="ringc" data-a="eps" style="font:inherit">'+ring(O.epsN?O.eps.length/O.epsN:0,52,'#7A7A3A','#ECEBD2')+'<b>Carnet EPS</b><span class="xs mute">séances</span></button></div>';
- h+='<button class="btn" data-a="eps">Remplir mon carnet EPS</button>';
+ h+='<div class="rings" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="ringc" data-a="voeux" style="font:inherit">'+ring(vp,52,'#D9A93B','#F3E6C4')+'<b>Vœux</b><span class="xs mute">'+esc(O.voeux.length?O.voeux.slice(0,3).join(', '):'à choisir')+'</span></button><button class="ringc" data-a="go" style="font:inherit">'+ring(O.go.filter(Boolean).length/2,52,'#2E4372','#DDE3EF')+'<b>Grand oral</b><span class="xs mute">questions</span></button></div>';
  return h;
 }
 
@@ -565,8 +570,10 @@ var A={
   location.hash=all?'#bilan':'#jour'},
  /* cartes */
  creveal:function(){ui.cs.show=true;rer()},
- cok:function(){var Q=ui.cs,id=Q.queue[Q.pos],c=E.cards.filter(function(x){return x.id===id})[0];if(!Q.missed[id]){cardOk(c);Q.ok++;E.cr[todayK()]=(E.cr[todayK()]||0)+1}Q.pos++;Q.show=false;save();rer();if(Q.pos>=Q.queue.length&&fxMode()!=='none')celebrate({eyebrow:'Cartes',big:Q.ok+'/'+Q.queue.filter(function(x,i,a){return a.indexOf(x)===i}).length,title:'Séance de cartes finie',conf:20})},
- cko:function(){var Q=ui.cs,id=Q.queue[Q.pos],c=E.cards.filter(function(x){return x.id===id})[0];if(!Q.missed[id]){cardKo(c);Q.missed[id]=1;E.cr[todayK()]=(E.cr[todayK()]||0)+1}Q.queue.push(id);Q.pos++;Q.show=false;save();rer()},
+ cgrade:function(d){var Q=ui.cs,g=+d.g,id=Q.queue[Q.pos],c=E.cards.filter(function(x){return x.id===id})[0];
+  if(!Q.missed[id]){cardGrade(c,g);E.cr[todayK()]=(E.cr[todayK()]||0)+1;if(g===1)Q.missed[id]=1;else Q.ok++}
+  if(g===1)Q.queue.push(id);Q.pos++;Q.show=false;save();rer();
+  if(Q.pos>=Q.queue.length&&fxMode()!=='none')celebrate({eyebrow:'Cartes',big:Q.ok+'/'+Q.queue.filter(function(x,i,a){return a.indexOf(x)===i}).length,title:'Séance de cartes finie',conf:20})},
  csrestart:function(){ui.cs=null;rer()},
  /* cahier */
  toc:function(d){var e=document.querySelectorAll('#ed h3,#ed h4')[+d.i];if(e)e.scrollIntoView({behavior:'smooth',block:'center'})},
@@ -603,10 +610,6 @@ var A={
  vsave:function(){E.obj.proj=+val('vp');save();closeSheet();rer()},
  go:function(){var g=E.obj.go;sheet('<h2>Grand oral</h2><div class="small mute">Deux questions, liées à tes spécialités.</div><label class="f">Question 1<textarea class="input" id="g0" rows="2">'+esc(g[0]||'')+'</textarea></label><label class="f">Question 2<textarea class="input" id="g1" rows="2">'+esc(g[1]||'')+'</textarea></label><div class="acts"><button class="btn" data-a="close">Annuler</button><button class="btn primary" data-a="gosave">Enregistrer</button></div>')},
  gosave:function(){E.obj.go=[val('g0'),val('g1')];save();closeSheet();rer()},
- eps:function(){var O=E.obj;sheet('<h2>Carnet EPS</h2>'+(O.eps.length?O.eps.slice().reverse().map(function(x,j){var i=O.eps.length-1-j;return '<div class="row" style="align-items:center;min-height:44px;border-top:1px solid var(--line)"><span><b class="small">'+esc(dShort(x.d))+' · '+esc(x.a)+'</b><br><span class="small mute">'+esc(x.n)+'</span></span><button class="x" data-a="epsdel" data-i="'+i+'" aria-label="Retirer" style="border:0;background:none;color:var(--mute);min-width:40px;min-height:40px">×</button></div>'}).join(''):'<div class="small mute">Note chaque séance : ce que tu as fait et ce que tu en retiens.</div>')+'<div class="fgrid two"><label class="f">Date<input class="input" type="date" id="pd" value="'+todayK()+'"></label><label class="f">Activité<input class="input" id="pa" value="'+esc((O.eps[O.eps.length-1]||{}).a||'')+'"></label></div><label class="f">Ce que j’ai fait, ce que je retiens<textarea class="input" id="pn" rows="2"></textarea></label><button class="btn" data-a="epsadd">Ajouter la séance</button><div class="fgrid two"><label class="f">Séances demandées<input class="input" inputmode="numeric" id="pN" value="'+O.epsN+'"></label><label class="f">Date de rendu<input class="input" type="date" id="pD" value="'+esc(O.epsD)+'"></label></div><div class="acts"><button class="btn primary" data-a="epssave">Fermer</button></div>')},
- epsadd:function(){var a=val('pa');if(!a){toast('Indique l’activité');return}E.obj.eps.push({d:val('pd')||todayK(),a:a,n:val('pn')});A.epssave(1);A.eps();if(E.obj.eps.length===E.obj.epsN)celebrate({eyebrow:'Carnet EPS',big:E.obj.epsN+'/'+E.obj.epsN,title:'Carnet complet',conf:30})},
- epsdel:function(d){E.obj.eps.splice(+d.i,1);save();A.eps();rer()},
- epssave:function(keep){var n=parseInt(val('pN'),10);if(n>0)E.obj.epsN=n;E.obj.epsD=val('pD');save();if(keep!==1)closeSheet();rer()}
 };
 function hideSel(){var b=$('#selbar');if(b)b.remove()}
 document.addEventListener('click',function(ev){
