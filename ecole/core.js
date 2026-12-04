@@ -54,6 +54,7 @@ var FMTDEF={'Évaluation':'Rédaction','DS':'Exercices','Oral':'Oral','À rendre
 var ROAD=[
  {d:'2026-12-17',t:'Carte des formations',s:'Repérer PASS et LAS',k:'p'},
  {d:'2027-01-18',e:'2027-03-11',t:'Formuler tes vœux',s:'Jusqu’à 10 vœux',k:'p',pr:'voeux'},
+ {d:'2027-03-08',t:'Conseil de classe',s:'Fin du 1er semestre',k:'b'},
  {d:'2027-04-01',t:'Dossier complet',s:'Projets motivés à écrire',k:'p',pr:'proj'},
  {d:'2027-06-01',t:'Réponses Parcoursup',s:'',k:'p'},
  {d:'2027-06-14',t:'Philosophie',s:'8 h – 12 h',k:'b'},
@@ -254,8 +255,10 @@ function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()
 
 /* ---------- notes et moyennes ---------- */
 function schoolStart(k){var d=parse(k||todayK()),y=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1;return y+'-09-01'}
-function trimOf(k){var m=parse(k).getMonth();return m>=8&&m<=10?1:(m===11||m<=1)?2:3}
-function trimRange(n,k){var y=+schoolStart(k).slice(0,4);return n===1?[y+'-09-01',y+'-11-30']:n===2?[y+'-12-01',(y+1)+'-02-'+(((y+1)%4===0)?'29':'28')]:[(y+1)+'-03-01',(y+1)+'-08-31']}
+/* semestres : le 1er se termine la veille du conseil de classe (8 mars) */
+var S1END='03-07';
+function trimOf(k){var y=+schoolStart(k).slice(0,4);return k<=(y+1)+'-'+S1END?1:2}
+function trimRange(n,k){var y=+schoolStart(k).slice(0,4);return n===1?[y+'-09-01',(y+1)+'-'+S1END]:[(y+1)+'-03-08',(y+1)+'-08-31']}
 function avgOf(list){var s=0,c=0;list.forEach(function(g){var co=g.co||1;s+=g.v/(g.on||20)*20*co;c+=co});return c?s/c:null}
 function subjAvg(s,a,b,extra){return avgOf(E.notes.filter(function(g){return g.s===s&&(!a||g.d>=a)&&(!b||g.d<=b)}).concat(extra&&extra.s===s?[extra]:[]))}
 function genAvg(a,b,extra){var v=[];SUBJ.forEach(function(s){var x=subjAvg(s.id,a,b,extra);if(x!=null)v.push(x)});return v.length?v.reduce(function(p,q){return p+q},0)/v.length:null}
