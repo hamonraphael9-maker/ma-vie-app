@@ -221,3 +221,15 @@ html[data-fx=none] *,html[data-fx=none] *::before,html[data-fx=none] *::after{an
 .ed.rev > *:not(h3):not(h4):not(.cdate):not(.shown){filter:blur(6px);cursor:pointer;user-select:none}.ed.rev > .b-def:not(.shown){filter:none!important;color:transparent;text-shadow:0 0 9px var(--ink)}.ed.rev .b-def:not(.shown) b{color:var(--ink);text-shadow:none}.ed.rev .b-def:not(.shown):before{color:var(--mute);text-shadow:none}
 @media print{.nav,.nopr,.iconbtn,#toast,#saved,#selbar{display:none!important}body,.shell{background:#fff}.ed{border:0;padding:0}}
 .tools[hidden]{display:none}
+/* Agenda : semaine jour par jour */
+.aday{display:flex;gap:12px;border-top:1px solid var(--line);padding-top:10px}
+.aday.past{opacity:.55}
+.aday .ad{width:40px;flex:none;text-align:center;line-height:1.1}
+.aday .ad span{font-size:11px;text-transform:uppercase;font-weight:700;color:var(--mute)}
+.aday .ad b{display:block;font:600 22px var(--disp)}
+.aday.today .ad span,.aday.today .ad b{color:var(--terra)}
+.aday .al{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding-top:2px}
+.aitem{display:flex;align-items:center;gap:8px;min-height:40px;border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;font-size:14px}
+.aitem.done{opacity:.5}.aitem .b{flex:1;min-width:0}
+.atag{font-size:11px;font-weight:700;border-radius:8px;padding:3px 7px;white-space:nowrap;flex:none}
+.atag.ev{background:var(--night);color:#fff}.atag.dv{background:#B8871C;color:#fff}
