@@ -56,13 +56,12 @@ var ROAD=[
  {d:'2027-01-18',e:'2027-03-11',t:'Formuler tes vœux',s:'Jusqu’à 10 vœux',k:'p',pr:'voeux'},
  {d:'2027-03-08',t:'Conseil de classe',s:'Fin du 1er semestre',k:'b'},
  {d:'2027-04-01',t:'Dossier complet',s:'Projets motivés à écrire',k:'p',pr:'proj'},
- {d:null,t:'Rendre le carnet EPS',s:'Date donnée par ton prof',k:'e',pr:'eps'},
  {d:'2027-06-01',t:'Réponses Parcoursup',s:'',k:'p'},
  {d:'2027-06-14',t:'Philosophie',s:'8 h – 12 h',k:'b'},
  {d:'2027-06-16',e:'2027-06-17',t:'Spécialités SVT et PC',s:'8 h – 11 h 30, une par matinée',k:'b'},
  {d:'2027-06-21',e:'2027-07-02',t:'Grand oral',s:'2 questions à choisir',k:'b',pr:'go'}
 ];
-var RK={p:'#D9A93B',b:'#2E4372',e:'#7A7A3A'};
+var RK={p:'#D9A93B',b:'#2E4372'};
 
 function emptyE(){
  var ch={};SUBJ.forEach(function(s){ch[s.id]=[]});
@@ -237,19 +236,21 @@ var FW=[0.4872,1.4003,3.7145,13.8206,5.1618,1.2298,0.8975,0.031,1.6474,0.1367,1.
 var clampD=function(x){return Math.max(1,Math.min(10,x))};
 function fRet(t,S){return Math.pow(1+FF*t/S,FD)}
 function fIv(S){var r=E.set.ret||.9;return Math.max(1,Math.min(365,Math.round(S/FF*(Math.pow(r,1/FD)-1))))}
-function fNext(c,g){/* g : 1 raté, 3 su */
+function fNext(c,g){/* g : 1 à revoir, 2 difficile, 3 bien, 4 facile */
  var t=todayK(),o={};
  if(!c.S){o.S=FW[g-1];o.D=clampD(FW[4]-(g-3)*FW[5])}
  else{var el=Math.max(0,diffD(c.last||t,t)),R=fRet(el,c.S),D=c.D;
   o.D=clampD(FW[7]*(FW[4]-FW[5])+(1-FW[7])*(D-FW[6]*(g-3)));
-  o.S=g===1?Math.min(c.S,FW[11]*Math.pow(D,-FW[12])*(Math.pow(c.S+1,FW[13])-1)*Math.exp(FW[14]*(1-R))):(el===0?c.S:c.S*(Math.exp(FW[8])*(11-D)*Math.pow(c.S,-FW[9])*(Math.exp(FW[10]*(1-R))-1)+1))}
+  o.S=g===1?Math.min(c.S,FW[11]*Math.pow(D,-FW[12])*(Math.pow(c.S+1,FW[13])-1)*Math.exp(FW[14]*(1-R))):(el===0?c.S:c.S*(Math.exp(FW[8])*(11-D)*Math.pow(c.S,-FW[9])*(Math.exp(FW[10]*(1-R))-1)*(g===2?FW[15]:1)*(g===4?FW[16]:1)+1))}
  o.iv=g===1?1:fIv(o.S);return o}
+/* les 4 réponses, intervalles toujours croissants comme dans Anki */
+function fAll(c){var o=[null,fNext(c,1),fNext(c,2),fNext(c,3),fNext(c,4)];o[3].iv=Math.max(o[3].iv,o[2].iv);o[4].iv=Math.max(o[4].iv,o[3].iv+1);return o}
 function newToday(){var t=todayK();return E.cards.filter(function(c){return c.first===t}).length}
 function dueCards(s,ch){var t=todayK(),nw=Math.max(0,(E.set.newMax||20)-newToday());return E.cards.filter(function(c){if((s&&c.s!==s)||(ch&&c.ch!==ch)||c.due>t)return false;if(!c.reps){if(nw<=0)return false;nw--}return true})}
-function cardGrade(c,g){var o=fNext(c,g),t=todayK();if(!c.reps)c.first=t;c.S=o.S;c.D=o.D;c.last=t;c.iv=o.iv;c.due=addD(t,o.iv);c.reps=(c.reps||0)+1;if(g===1)c.lapses=(c.lapses||0)+1}
+function cardGrade(c,g){var o=fAll(c)[g],t=todayK();if(!c.reps)c.first=t;c.S=o.S;c.D=o.D;c.last=t;c.iv=o.iv;c.due=addD(t,o.iv);c.reps=(c.reps||0)+1;if(g===1)c.lapses=(c.lapses||0)+1}
 function cardOk(c){cardGrade(c,3)}
 function cardKo(c){cardGrade(c,1)}
-function nextIv(c){return fNext(c,3).iv}
+function nextIv(c){return fAll(c)[3].iv}
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=a[i];a[i]=a[j];a[j]=x}return a}
 
 /* ---------- notes et moyennes ---------- */
