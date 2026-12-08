@@ -716,7 +716,7 @@ function habitMeta(h,d){var t=hTarget(h,d),v=hVal(h,d),done=hDone(h,d),ss=hSteps
  return meta}
 function habitCtl(h,d,ss,done,isT){
  var ctl='';
- if(ss){var op=!!(ui.open&&ui.open[h.id]);ctl='<button class="hchev'+(op?' open':'')+'" data-act="htoggle" data-id="'+h.id+'" aria-expanded="'+(op?'true':'false')+'" aria-label="'+(op?'Fermer':'Ouvrir')+' les étapes : '+esc(h.name)+'"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'}
+ if(ss){var op=!!(ui.open&&ui.open[h.id]);ctl=(ss&&isT&&!done?'<button class="hplay" data-act="rrun" data-id="'+h.id+'" aria-label="Lancer : '+esc(h.name)+'"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></svg></button>':'')+'<button class="hchev'+(op?' open':'')+'" data-act="htoggle" data-id="'+h.id+'" aria-expanded="'+(op?'true':'false')+'" aria-label="'+(op?'Fermer':'Ouvrir')+' les étapes : '+esc(h.name)+'"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'}
  else if(h.kind==='sleep')ctl='<button class="btn soft sm" data-act="sleepnote" data-d="'+d+'">Noter</button><button class="hcheck'+(done?' on':'')+'" data-act="hcheck" data-id="'+h.id+'" data-d="'+d+'" aria-pressed="'+(done?'true':'false')+'" aria-label="Fait : '+esc(h.name)+'"><i>'+ico('check')+'</i></button>';
  else if(h.kind==='check'||h.kind==='routine')ctl='<button class="hcheck'+(done?' on':'')+'" data-act="hcheck" data-id="'+h.id+'" data-d="'+d+'" aria-pressed="'+(done?'true':'false')+'" aria-label="Fait : '+esc(h.name)+'"><i>'+ico('check')+'</i></button>';
  else if(h.kind==='count')ctl='<div class="step"><button data-act="hstep" data-id="'+h.id+'" data-d="'+d+'" data-n="-1" aria-label="Moins">−</button><button data-act="hstep" data-id="'+h.id+'" data-d="'+d+'" data-n="1" aria-label="Plus">+</button></div>';
@@ -756,7 +756,7 @@ function runClose(){clearInterval(RUNT);$('#runner').hidden=true;$('#runner').in
 function habitRow(h,d){
  var done=hDone(h,d),isT=d===todayK(),ss=hSteps(h),tm=hTime(h,d),meta=habitMeta(h,d);
  if(tm)meta+=' · '+tm;
- var ctl=(ss&&isT&&!done?'<button class="hplay" data-act="rrun" data-id="'+h.id+'" aria-label="Lancer : '+esc(h.name)+'"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></svg></button>':'')+habitCtl(h,d,ss,done,isT),sub=stepsHtml(h,d,ss);
+ var ctl=habitCtl(h,d,ss,done,isT),sub=stepsHtml(h,d,ss);
  return '<div class="hrow'+(done?' done':'')+(sub?' hasub':'')+'"><span class="hdot" style="background:'+(HCOL[h.color]||HCOL.sage)+';color:'+(HINK[h.color]||HINK.sage)+'">'+ico(hIcon(h))+'</span><button class="hname" data-act="edithabit" data-id="'+h.id+'"><b>'+esc(h.name)+'</b><span>'+meta+'</span></button>'+ctl+'</div>'+sub
 }
 function habitsTodayHtml(){
@@ -1301,7 +1301,7 @@ function closeModal(){var m=$('#modal');m.hidden=true;m.innerHTML=''}
 var FXI={tro:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',med:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="15" r="6"/><path d="M8.5 3 12 10l3.5-7M12 12.4l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/></svg>',fl:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>'};
 function fxEnter(){try{var m=document.querySelector('main.enter');if(!m)return;var i=0;[].forEach.call(m.querySelectorAll(':scope>div>*:not(.grid):not(.stats-grid),.grid>*,.stats-grid>*'),function(e){e.style.setProperty('--i',Math.min(i++,9))});[].forEach.call(m.querySelectorAll('.heat'),function(h){[].forEach.call(h.children,function(c,k){c.style.setProperty('--j',Math.min(k,40))})});
  if(fxMode()==='full')[].forEach.call(m.querySelectorAll('.kpi b,[data-cu]'),function(b){if(b.childNodes.length!==1||b.firstChild.nodeType!==3)return;var tx=b.textContent.trim();if(!/^\d{1,5}$/.test(tx))return;var n=+tx,t0=performance.now();if(n<2)return;(function st(t){var k=Math.min(1,(t-t0)/700);b.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(st);else b.textContent=tx})(t0)})}catch(e){}}
-var APPV='69';function fxSys(){try{return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)}catch(e){return false}}
+var APPV='70';function fxSys(){try{return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)}catch(e){return false}}
 function fxMode(){var m=(S&&S.set&&S.set.fx)||'full';if(m==='force')return 'full';try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return 'none'}catch(e){}return m}
 var fxQ=[],fxOn=false;
 function fxPush(o){if(fxMode()==='none'){if(o.toast)toast(o.toast);return}fxQ.push(o);if(!fxOn)fxNext()}
