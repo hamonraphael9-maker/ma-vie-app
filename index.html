@@ -175,11 +175,12 @@ a.chipbtn{display:inline-flex;align-items:center;text-decoration:none}
 #runner .rtop{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--deepmute);font-size:14px}
 #runner .rx{width:44px;height:44px;border:0;border-radius:50%;background:var(--deep2);color:var(--deepink);font-size:18px}
 #runner .rdots{display:flex;gap:6px;margin:14px 0 0}#runner .rdots i{flex:1;height:4px;border-radius:4px;background:var(--deep2)}#runner .rdots i.on{background:var(--deepmute)}#runner .rdots i.cur{background:var(--deepink)}
-#runner .rmain{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;min-height:360px}
+#runner .rmain{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;min-height:360px;padding:12px 0}
 #runner .rname{font:500 34px/1.15 var(--disp);margin:0}
 #runner .rring{position:relative;width:240px;height:240px}#runner .rring svg{width:100%;height:100%;transform:rotate(-90deg)}
 #runner .rtime{position:absolute;inset:0;display:grid;place-items:center;font:600 52px var(--disp);font-variant-numeric:tabular-nums}
-#runner .rtime.over{color:var(--terra-soft)}
+#runner .rtime.over{color:#F3C5AD}
+#runner .rpace{margin:0;padding:6px 14px;border-radius:999px;background:var(--deep2);color:var(--deepink);font:600 14px var(--body)}#runner .rpace.late{background:#F3C5AD;color:#6B2A12}
 #runner .rnext{color:var(--deepmute);font-size:15px}
 #runner .racts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 #runner .racts button{min-height:52px;border:0;border-radius:16px;background:var(--deep2);color:var(--deepink);font:600 15px var(--sans,inherit)}
@@ -187,6 +188,7 @@ a.chipbtn{display:inline-flex;align-items:center;text-decoration:none}
 #runner .rhelp{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:460px;margin:0 auto;width:100%}
 #runner .rhelp h2{font:500 28px/1.2 var(--disp);margin:0}#runner .rhelp ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;line-height:1.45}#runner .rhelp p{margin:0;color:var(--deepmute);line-height:1.45}
 #runner .rdone{width:100%;min-height:60px;margin-top:12px;border:0;border-radius:18px;background:var(--deepink);color:var(--deep);font:700 18px inherit}
+@media (max-height:700px){#runner .rmain{gap:12px}#runner .rring{width:196px;height:196px}#runner .rtime{font-size:44px}}
 .hchev{width:44px;height:44px;border:0;border-radius:50%;background:var(--track);color:var(--ink);display:grid;place-items:center;flex:none}
 .hchev svg{transition:transform .2s}.hchev.open svg{transform:rotate(180deg)}
 .rsteps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;line-height:1.5}.rsteps li::marker{font-weight:700;color:var(--sage-ink)}
@@ -735,9 +737,9 @@ function stepsHtml(h,d,ss){
 var RUN=null,RUNT=0,RUNK='asc-run',RSC='Minuteur Ascend';
 function runSave(){try{if(!RUN){localStorage.removeItem(RUNK);return}localStorage.setItem(RUNK,JSON.stringify({h:RUN.h,d:RUN.d,s:RUN.list[RUN.i].id,end:RUN.end,p:RUN.paused,l:RUN.left,m:RUN.min}))}catch(e){}}
 function runWake(on){try{if(!navigator.wakeLock||!RUN)return;if(on){if(RUN.wl||document.hidden)return;navigator.wakeLock.request('screen').then(function(w){if(RUN&&!$('#runner').hidden&&!RUN.wl){RUN.wl=w;w.addEventListener('release',function(){if(RUN&&RUN.wl===w)RUN.wl=null})}else w.release()}).catch(function(){})}else if(RUN.wl){RUN.wl.release();RUN.wl=null}}catch(e){}}
-function runOpen(){$('#runner').hidden=false;document.body.style.overflow='hidden';clearInterval(RUNT);RUNT=setInterval(runTick,500);runWake(true)}
+function runOpen(){$('#runner').hidden=false;document.body.style.overflow='hidden';clearInterval(RUNT);RUNT=setInterval(runTick,500);runTick();runWake(true)}
 /* reprend la routine en cours si l'appli a été fermée entre-temps (ex. après être passé par Raccourcis) */
-function runRestore(){try{var o=JSON.parse(localStorage.getItem(RUNK)||'null');if(!o||RUN||!S)return;var h=S.habits.filter(function(x){return x.id===o.h})[0];if(o.d!==todayK()||!h||!hSteps(h)){localStorage.removeItem(RUNK);return}
+function runRestore(){try{var o=JSON.parse(localStorage.getItem(RUNK)||'null');if(!o||RUN||!S)return;var h=S.habits.filter(function(x){return x.id===o.h})[0];if(o.d!==todayK()||!h||!hSteps(h)||(!o.p&&Date.now()>o.end+18e5)){localStorage.removeItem(RUNK);return}
  var all=sortedSteps(h,o.d),list=all.filter(function(x){return !stepOn(h,x,o.d)});if(!list.length){localStorage.removeItem(RUNK);return}var i=list.map(function(x){return x.id}).indexOf(o.s);
  RUN={h:o.h,d:o.d,all:all,list:list,i:Math.max(0,i),paused:!!o.p,left:o.l,end:o.end,min:o.m};if(i<0)runStep();else{RUN.beeped=runLeft()<=0;runDraw()}runOpen()}catch(e){}}
 function runClock(){var sec=Math.max(60,runLeft()),u='shortcuts://run-shortcut?name='+encodeURIComponent(RSC)+'&input=text&text='+Math.ceil(sec/60);location.href=u}
@@ -746,18 +748,23 @@ function runEnd(x){return /\b(au lit|dodo|coucher)\b/i.test(x.name)}
 function runStart(id){var d=todayK(),h=S.habits.filter(function(x){return x.id===id})[0];if(!h||!hSteps(h))return;
  var all=sortedSteps(h,d),list=all.filter(function(x){return !stepOn(h,x,d)});if(!list.length){toast('Routine déjà faite');return}
  RUN={h:id,d:d,all:all,list:list,i:0,paused:false};runStep();runOpen()}
-function runStep(){var x=RUN.list[RUN.i];RUN.min=runEnd(x)?0:runDur(RUN.list,RUN.i,RUN.d);RUN.left=RUN.min*60;RUN.end=Date.now()+RUN.left*1000;RUN.paused=false;RUN.beeped=false;RUN.help=false;runSave();runDraw()}
+function runStep(){var x=RUN.list[RUN.i];RUN.min=runEnd(x)?0:runDur(RUN.all,RUN.all.indexOf(x),RUN.d);RUN.left=RUN.min*60;RUN.end=Date.now()+RUN.left*1000;RUN.paused=false;RUN.beeped=false;RUN.help=false;runSave();runDraw()}
+/* repère : fin estimée de l'étape comparée à sa fin prévue (heures des étapes, décalées si la routine est déplacée ce jour-là) */
+function runPlan(){var h=S.habits.filter(function(y){return y.id===RUN.h})[0];if(!h)return null;var d=RUN.d,w=parse(d).getDay(),b=(h.times&&h.times[w])||h.time||'',c=hTime(h,d),off=b&&c?hmM(c)-hmM(b):0,t=c?hmM(c):null,o={},any=false;
+ RUN.all.forEach(function(x,j){var s=stepTime(x,d),st=s?hmM(s)+off:t;if(s)any=true;t=st==null?null:st+(runEnd(x)?0:runDur(RUN.all,j,d));o[x.id]=t});return any||c?o:null}
+function runPace(){if(RUN.plan===undefined)RUN.plan=runPlan();var e=RUN.plan&&RUN.plan[RUN.list[RUN.i].id];if(e==null)return null;var p=parse(RUN.d);p.setMinutes(e);return Math.round((Date.now()+Math.max(0,runLeft())*1000-p.getTime())/60000)}
+function runPaceDraw(){var e=$('#rpace');if(!e)return;var v=runPace(),a=Math.abs(v),tx=v==null?'':a<=2?'Dans les temps':(v<0?'En avance de ':'En retard de ')+(a>=60?Math.floor(a/60)+' h '+pad(a%60):a+' min');if(e.textContent!==tx)e.textContent=tx;e.hidden=!tx;e.classList.toggle('late',v!=null&&v>2)}
 function runLeft(){return RUN.paused?RUN.left:Math.round((RUN.end-Date.now())/1000)}
 function runFmt(sec){var a=Math.abs(sec);return (sec<0?'+':'')+Math.floor(a/60)+':'+pad(a%60)}
 function runBeep(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=RUN.ac||(RUN.ac=new C()),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.6);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.6)}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
-function runTick(){if(!RUN||$('#runner').hidden)return;var l=runLeft();if(RUN.min&&l<=0&&!RUN.beeped){RUN.beeped=true;runBeep()}var t=$('#rtime'),c=$('#rarc');if(!t)return;
+function runTick(){if(!RUN||$('#runner').hidden)return;var l=runLeft();if(RUN.min&&l<=0&&!RUN.beeped){RUN.beeped=true;runBeep()}runPaceDraw();var t=$('#rtime'),c=$('#rarc');if(!t)return;
  if(!RUN.min)return;t.textContent=runFmt(l<0?-l:l).replace(/^\+?/,l<0?'+':'');t.classList.toggle('over',l<0);if(c){var p=Math.max(0,Math.min(1,l/(RUN.min*60)));c.setAttribute('stroke-dashoffset',(1-p)*678.6)}}
 function runDraw(){if(RUN.help){$('#runner').innerHTML='<div class="rtop"><span>Minuteur iPhone</span><button class="rx" data-act="rhelpno" aria-label="Retour">✕</button></div><div class="rhelp"><h2>À faire une seule fois</h2><p>Dans l’app Raccourcis de l’iPhone :</p><ol><li>Touche « + » et nomme le raccourci <b>'+RSC+'</b>, exactement.</li><li>Ajoute l’action « Démarrer le minuteur ».</li><li>Touche le nombre de minutes et choisis « Entrée du raccourci ».</li><li>Touche « OK ».</li></ol><p>Ensuite, ⏰ lance le minuteur de l’Horloge pour le temps restant de l’étape : il s’affiche sur l’écran verrouillé et sonne à la fin. Si l’iPhone demande d’ouvrir Raccourcis, touche « Ouvrir ».</p></div><button class="rdone" data-act="rhelpok">C’est fait, lancer le minuteur</button>';return}
  var x=RUN.list[RUN.i],nx=RUN.list[RUN.i+1],h=S.habits.filter(function(y){return y.id===RUN.h})[0],l=runLeft(),fin=runEnd(x)||!RUN.min;
  var dots=RUN.all.map(function(y){var cur=y.id===x.id,on=stepOn(h,y,RUN.d);return '<i class="'+(cur?'cur':on?'on':'')+'"></i>'}).join('');
  var ring=fin?'':'<div class="rring"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="108" fill="none" stroke="var(--deep2)" stroke-width="12"/><circle id="rarc" cx="120" cy="120" r="108" fill="none" stroke="var(--deepink)" stroke-width="12" stroke-linecap="round" stroke-dasharray="678.6" stroke-dashoffset="0"/></svg><div id="rtime" class="rtime" aria-live="off">'+runFmt(l)+'</div></div>';
  $('#runner').innerHTML='<div class="rtop"><span>'+esc(h.name)+' · '+(RUN.all.indexOf(x)+1)+' / '+RUN.all.length+'</span><button class="rx" data-act="rquit" aria-label="Quitter">✕</button></div><div class="rdots">'+dots+'</div>'+
-  '<div class="rmain"><p class="rname">'+esc(x.name.replace(/\s*\(\d+\s*min\)/i,''))+'</p>'+ring+(nx?'<div class="rnext">Ensuite : '+esc(nx.name.replace(/\s*\(\d+\s*min\)/i,''))+'</div>':'<div class="rnext">Dernière étape</div>')+(fin||l<=0?'':'<button class="rclock" data-act="rclock">⏰ Minuteur iPhone</button>')+'</div>'+
+  '<div class="rmain"><p id="rpace" class="rpace" hidden></p><p class="rname">'+esc(x.name.replace(/\s*\(\d+\s*min\)/i,''))+'</p>'+ring+(nx?'<div class="rnext">Ensuite : '+esc(nx.name.replace(/\s*\(\d+\s*min\)/i,''))+'</div>':'<div class="rnext">Dernière étape</div>')+(fin||l<=0?'':'<button class="rclock" data-act="rclock">⏰ Minuteur iPhone</button>')+'</div>'+
   (fin?'':'<div class="racts"><button data-act="rpause">'+(RUN.paused?'Reprendre':'Pause')+'</button><button data-act="rplus">+5 min</button><button data-act="rskip">Passer</button></div>')+
   '<button class="rdone" data-act="rdone">'+(nx?'Fait, étape suivante':'Terminer la routine')+'</button>';runTick()}
 function runNext(mark){var x=RUN.list[RUN.i],h=S.habits.filter(function(y){return y.id===RUN.h})[0];
