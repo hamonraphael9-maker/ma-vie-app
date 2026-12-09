@@ -184,9 +184,6 @@ a.chipbtn{display:inline-flex;align-items:center;text-decoration:none}
 #runner .rnext{color:var(--deepmute);font-size:15px}
 #runner .racts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 #runner .racts button{min-height:52px;border:0;border-radius:16px;background:var(--deep2);color:var(--deepink);font:600 15px var(--sans,inherit)}
-#runner .rclock{border:1px solid var(--deep2);background:transparent;color:var(--deepmute);border-radius:999px;padding:9px 16px;font:600 14px inherit;min-height:40px}
-#runner .rhelp{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:460px;margin:0 auto;width:100%}
-#runner .rhelp h2{font:500 28px/1.2 var(--disp);margin:0}#runner .rhelp ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;line-height:1.45}#runner .rhelp p{margin:0;color:var(--deepmute);line-height:1.45}
 #runner .rdone{width:100%;min-height:60px;margin-top:12px;border:0;border-radius:18px;background:var(--deepink);color:var(--deep);font:700 18px inherit}
 @media (max-height:700px){#runner .rmain{gap:12px}#runner .rring{width:196px;height:196px}#runner .rtime{font-size:44px}}
 .hchev{width:44px;height:44px;border:0;border-radius:50%;background:var(--track);color:var(--ink);display:grid;place-items:center;flex:none}
@@ -734,21 +731,20 @@ function stepsHtml(h,d,ss){
  return sub}
 
 /* ---------- lancer une routine : une étape à la fois, avec minuteur ---------- */
-var RUN=null,RUNT=0,RUNK='asc-run',RSC='Minuteur Ascend';
+var RUN=null,RUNT=0,RUNK='asc-run';
 function runSave(){try{if(!RUN){localStorage.removeItem(RUNK);return}localStorage.setItem(RUNK,JSON.stringify({h:RUN.h,d:RUN.d,s:RUN.list[RUN.i].id,end:RUN.end,p:RUN.paused,l:RUN.left,m:RUN.min}))}catch(e){}}
 function runWake(on){try{if(!navigator.wakeLock||!RUN)return;if(on){if(RUN.wl||document.hidden)return;navigator.wakeLock.request('screen').then(function(w){if(RUN&&!$('#runner').hidden&&!RUN.wl){RUN.wl=w;w.addEventListener('release',function(){if(RUN&&RUN.wl===w)RUN.wl=null})}else w.release()}).catch(function(){})}else if(RUN.wl){RUN.wl.release();RUN.wl=null}}catch(e){}}
 function runOpen(){$('#runner').hidden=false;document.body.style.overflow='hidden';clearInterval(RUNT);RUNT=setInterval(runTick,500);runTick();runWake(true)}
-/* reprend la routine en cours si l'appli a été fermée entre-temps (ex. après être passé par Raccourcis) */
+/* reprend la routine en cours si l'appli a été fermée entre-temps */
 function runRestore(){try{var o=JSON.parse(localStorage.getItem(RUNK)||'null');if(!o||RUN||!S)return;var h=S.habits.filter(function(x){return x.id===o.h})[0];if(o.d!==todayK()||!h||!hSteps(h)||(!o.p&&Date.now()>o.end+18e5)){localStorage.removeItem(RUNK);return}
  var all=sortedSteps(h,o.d),list=all.filter(function(x){return !stepOn(h,x,o.d)});if(!list.length){localStorage.removeItem(RUNK);return}var i=list.map(function(x){return x.id}).indexOf(o.s);
  RUN={h:o.h,d:o.d,all:all,list:list,i:Math.max(0,i),paused:!!o.p,left:o.l,end:o.end,min:o.m};if(i<0)runStep();else{RUN.beeped=runLeft()<=0;runDraw()}runOpen()}catch(e){}}
-function runClock(){var sec=Math.max(60,runLeft()),u='shortcuts://run-shortcut?name='+encodeURIComponent(RSC)+'&input=text&text='+Math.ceil(sec/60);location.href=u}
 function runDur(list,i,d){var x=list[i],m=/\((\d+)\s*min\)/i.exec(x.name);if(m)return +m[1];var a=stepTime(x,d),b=list[i+1]?stepTime(list[i+1],d):'';if(a&&b){var g=hmM(b)-hmM(a);if(g>0)return Math.min(g,30)}return 10}
 function runEnd(x){return /\b(au lit|dodo|coucher)\b/i.test(x.name)}
 function runStart(id){var d=todayK(),h=S.habits.filter(function(x){return x.id===id})[0];if(!h||!hSteps(h))return;
  var all=sortedSteps(h,d),list=all.filter(function(x){return !stepOn(h,x,d)});if(!list.length){toast('Routine déjà faite');return}
  RUN={h:id,d:d,all:all,list:list,i:0,paused:false};runAudio();runStep();runOpen()}
-function runStep(){var x=RUN.list[RUN.i];RUN.min=runEnd(x)?0:runDur(RUN.all,RUN.all.indexOf(x),RUN.d);RUN.left=RUN.min*60;RUN.end=Date.now()+RUN.left*1000;RUN.paused=false;RUN.beeped=false;RUN.help=false;runSave();runDraw()}
+function runStep(){var x=RUN.list[RUN.i];RUN.min=runEnd(x)?0:runDur(RUN.all,RUN.all.indexOf(x),RUN.d);RUN.left=RUN.min*60;RUN.end=Date.now()+RUN.left*1000;RUN.paused=false;RUN.beeped=false;runSave();runDraw()}
 /* repère : fin estimée de l'étape comparée à sa fin prévue (heures des étapes, décalées si la routine est déplacée ce jour-là) */
 function runPlan(){var h=S.habits.filter(function(y){return y.id===RUN.h})[0];if(!h)return null;var d=RUN.d,w=parse(d).getDay(),b=(h.times&&h.times[w])||h.time||'',c=hTime(h,d),off=b&&c?hmM(c)-hmM(b):0,t=c?hmM(c):null,o={},any=false;
  RUN.all.forEach(function(x,j){var s=stepTime(x,d),st=s?hmM(s)+off:t;if(s)any=true;t=st==null?null:st+(runEnd(x)?0:runDur(RUN.all,j,d));o[x.id]=t});return any||c?o:null}
@@ -761,12 +757,11 @@ function runAudio(){try{var C=window.AudioContext||window.webkitAudioContext;if(
 function runBeep(){try{var c=RUN.ac;if(!c)return;if(c.state!=='running')c.resume();[0,.35,.7].forEach(function(t){var o=c.createOscillator(),g=c.createGain(),t0=c.currentTime+t;o.frequency.value=880;g.gain.setValueAtTime(.35,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.25);o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+.26)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 function runTick(){if(!RUN||$('#runner').hidden)return;var l=runLeft();if(RUN.min&&l<=0&&!RUN.beeped){RUN.beeped=true;runBeep()}runPaceDraw();var t=$('#rtime'),c=$('#rarc');if(!t)return;
  if(!RUN.min)return;t.textContent=runFmt(l<0?-l:l).replace(/^\+?/,l<0?'+':'');t.classList.toggle('over',l<0);if(c){var p=Math.max(0,Math.min(1,l/(RUN.min*60)));c.setAttribute('stroke-dashoffset',(1-p)*678.6)}}
-function runDraw(){if(RUN.help){$('#runner').innerHTML='<div class="rtop"><span>Minuteur iPhone</span><button class="rx" data-act="rhelpno" aria-label="Retour">✕</button></div><div class="rhelp"><h2>À faire une seule fois</h2><a class="rclock" href="shortcuts://create-shortcut" style="align-self:flex-start;text-decoration:none">Ouvrir Raccourcis</a><ol><li>Touche le nom tout en haut (« Nouveau raccourci »), puis <b>Renommer</b> : écris exactement <b>'+RSC+'</b>.</li><li>En bas, dans « Rechercher des actions », tape <b>minuteur</b> et choisis <b>Démarrer le minuteur</b>.</li><li>Touche le nombre en bleu (30), puis <b>Entrée du raccourci</b> au-dessus du clavier.</li><li>Touche <b>OK</b> en haut à droite, puis reviens ici.</li></ol><p>Ensuite, ⏰ lance le minuteur de l’Horloge pour le temps restant de l’étape : il s’affiche sur l’écran verrouillé et sonne à la fin. Si l’iPhone demande d’ouvrir Raccourcis, touche « Ouvrir ».</p></div><button class="rdone" data-act="rhelpok">C’est fait, lancer le minuteur</button>';return}
- var x=RUN.list[RUN.i],nx=RUN.list[RUN.i+1],h=S.habits.filter(function(y){return y.id===RUN.h})[0],l=runLeft(),fin=runEnd(x)||!RUN.min;
+function runDraw(){ var x=RUN.list[RUN.i],nx=RUN.list[RUN.i+1],h=S.habits.filter(function(y){return y.id===RUN.h})[0],l=runLeft(),fin=runEnd(x)||!RUN.min;
  var dots=RUN.all.map(function(y){var cur=y.id===x.id,on=stepOn(h,y,RUN.d);return '<i class="'+(cur?'cur':on?'on':'')+'"></i>'}).join('');
  var ring=fin?'':'<div class="rring"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="108" fill="none" stroke="var(--deep2)" stroke-width="12"/><circle id="rarc" cx="120" cy="120" r="108" fill="none" stroke="var(--deepink)" stroke-width="12" stroke-linecap="round" stroke-dasharray="678.6" stroke-dashoffset="0"/></svg><div id="rtime" class="rtime" aria-live="off">'+runFmt(l)+'</div></div>';
  $('#runner').innerHTML='<div class="rtop"><span>'+esc(h.name)+' · '+(RUN.all.indexOf(x)+1)+' / '+RUN.all.length+'</span><button class="rx" data-act="rquit" aria-label="Quitter">✕</button></div><div class="rdots">'+dots+'</div>'+
-  '<div class="rmain"><p id="rpace" class="rpace" hidden></p><p class="rname">'+esc(x.name.replace(/\s*\(\d+\s*min\)/i,''))+'</p>'+ring+(nx?'<div class="rnext">Ensuite : '+esc(nx.name.replace(/\s*\(\d+\s*min\)/i,''))+'</div>':'<div class="rnext">Dernière étape</div>')+(fin||l<=0?'':'<button class="rclock" data-act="rclock">⏰ Minuteur iPhone</button>')+'</div>'+
+  '<div class="rmain"><p id="rpace" class="rpace" hidden></p><p class="rname">'+esc(x.name.replace(/\s*\(\d+\s*min\)/i,''))+'</p>'+ring+(nx?'<div class="rnext">Ensuite : '+esc(nx.name.replace(/\s*\(\d+\s*min\)/i,''))+'</div>':'<div class="rnext">Dernière étape</div>')+'</div>'+
   (fin?'':'<div class="racts"><button data-act="rpause">'+(RUN.paused?'Reprendre':'Pause')+'</button><button data-act="rplus">+5 min</button><button data-act="rskip">Passer</button></div>')+
   '<button class="rdone" data-act="rdone">'+(nx?'Fait, étape suivante':'Terminer la routine')+'</button>';runTick()}
 function runNext(mark){var x=RUN.list[RUN.i],h=S.habits.filter(function(y){return y.id===RUN.h})[0];
@@ -1322,7 +1317,7 @@ function closeModal(){var m=$('#modal');m.hidden=true;m.innerHTML=''}
 var FXI={tro:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',med:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="15" r="6"/><path d="M8.5 3 12 10l3.5-7M12 12.4l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/></svg>',fl:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>'};
 function fxEnter(){try{var m=document.querySelector('main.enter');if(!m)return;var i=0;[].forEach.call(m.querySelectorAll(':scope>div>*:not(.grid):not(.stats-grid),.grid>*,.stats-grid>*'),function(e){e.style.setProperty('--i',Math.min(i++,9))});[].forEach.call(m.querySelectorAll('.heat'),function(h){[].forEach.call(h.children,function(c,k){c.style.setProperty('--j',Math.min(k,40))})});
  if(fxMode()==='full')[].forEach.call(m.querySelectorAll('.kpi b,[data-cu]'),function(b){if(b.childNodes.length!==1||b.firstChild.nodeType!==3)return;var tx=b.textContent.trim();if(!/^\d{1,5}$/.test(tx))return;var n=+tx,t0=performance.now();if(n<2)return;(function st(t){var k=Math.min(1,(t-t0)/700);b.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(st);else b.textContent=tx})(t0)})}catch(e){}}
-var APPV='72';function fxSys(){try{return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)}catch(e){return false}}
+var APPV='73';function fxSys(){try{return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)}catch(e){return false}}
 function fxMode(){var m=(S&&S.set&&S.set.fx)||'full';if(m==='force')return 'full';try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return 'none'}catch(e){}return m}
 var fxQ=[],fxOn=false;
 function fxPush(o){if(fxMode()==='none'){if(o.toast)toast(o.toast);return}fxQ.push(o);if(!fxOn)fxNext()}
@@ -1428,9 +1423,6 @@ var A={
  rquit:function(){runClose();render()},
  rpause:function(){runAudio();if(RUN.paused){RUN.end=Date.now()+RUN.left*1000;RUN.paused=false}else{RUN.left=runLeft();RUN.paused=true}runSave();runDraw()},
  rplus:function(){runAudio();if(RUN.paused)RUN.left+=300;else RUN.end+=300000;RUN.min+=5;RUN.beeped=false;runSave();runDraw()},
- rclock:function(){if(S.set&&S.set.rsc){runClock();return}RUN.help=true;runDraw()},
- rhelpok:function(){S.set=S.set||{};S.set.rsc=1;save();RUN.help=false;runDraw();runClock()},
- rhelpno:function(){RUN.help=false;runDraw()},
  rskip:function(){runAudio();runNext(false)},
  rdone:function(){runAudio();runNext(true)},
  close:function(){closeModal()},
