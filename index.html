@@ -191,6 +191,9 @@ a.chipbtn{display:inline-flex;align-items:center;text-decoration:none}
 .ph{display:grid;grid-template-columns:minmax(80px,120px) 1fr 44px;align-items:center;gap:10px;font-size:13px}
 .ph .bar{height:10px;border-radius:5px;background:var(--track);overflow:hidden}.ph .bar i{display:block;height:100%;border-radius:5px}
 .subnav{margin:-4px 0 12px;overflow-x:auto;flex-wrap:nowrap}.subnav .chipbtn{flex:none}
+.subnav2{display:flex;gap:2px;padding:3px;margin:-2px 0 14px;background:var(--nav-bg);border-radius:14px}
+.subnav2 a{flex:1;min-width:0;text-align:center;padding:9px 4px;border-radius:11px;font-size:13px;font-weight:600;color:var(--mute);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subnav2 a.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 @media (min-width:860px){.kpi4{grid-template-columns:repeat(4,minmax(0,1fr))}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hasub{border-bottom:0}
 .hplay{width:44px;height:44px;border:0;border-radius:50%;background:var(--deep);color:var(--deepink);display:grid;place-items:center;flex:none;margin-right:6px}
@@ -1391,7 +1394,8 @@ function viewBatch(){
 function render(){
  ensureH();peRecur();autoAll();
  var y=window.scrollY,v={accueil:viewHome,taches:viewTasks,habitudes:viewHabits,stats:viewStats,muscu:viewMuscu,course:viewCourse,perfs:viewPerfs,cali:viewCali,mnew:viewNew,perso:viewPerso,budget:viewBudget,bilan:viewBilan,niveaux:viewNiveaux,mobj:viewObj,livres:viewLivres,journal:viewJournal,mcarnet:viewMuCarnet,mstats:viewMuStats,mpoids:viewMuPoids,menus:viewMenus,recettes:viewRecettes,stock:viewStock,courses:viewCourses,batch:viewBatch}[ui.tab];
- var sn=SG()?'<div class="chips subnav" role="navigation" aria-label="Sous-pages">'+SG().map(function(t){return '<a class="chipbtn'+(ui.tab===t[0]?' on':'')+'" href="#'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':'')+'>'+t[1]+'</a>'}).join('')+'</div>':'';
+ var sg=SG(),par=MUK.indexOf(ui.tab)>=0&&PARM[ui.tab]||ui.tab,sn=sg?'<div class="chips subnav" role="navigation" aria-label="Sous-pages">'+sg.map(function(t){var on=par===t[0];return '<a class="chipbtn'+(on?' on':'')+'" href="#'+t[0]+'"'+(on?' aria-current="page"':'')+'>'+t[1]+'</a>'}).join('')+'</div>'+
+  (SUB2[par]&&MUK.indexOf(ui.tab)>=0?'<div class="subnav2" role="navigation" aria-label="Rubriques">'+SUB2[par].map(function(t){var on=ui.tab===t[0]||(ui.tab==='mnew'&&t[0]==='muscu');return '<a'+(on?' class="on" aria-current="page"':'')+' href="#'+t[0]+'">'+t[1]+'</a>'}).join('')+'</div>':''):'';
  var enter=!!ui.dir||!window.__fxd,vr=['stats','perso','budget','niveaux','mobj','livres','journal'].indexOf(ui.tab)>=0?' v-zoom':(MUK.indexOf(ui.tab)>=0?' v-side':'');if(!window.__fxt){window.__fxt=1;setTimeout(function(){window.__fxd=1},900)}document.documentElement.setAttribute('data-fx',fxMode());
  $('#app').innerHTML=header()+'<main class="'+(ui.dir?'sl-'+ui.dir:'')+(enter?' enter'+vr:'')+'">'+sn+v()+'</main>';ui.dir='';if(enter)fxEnter();
  if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);
@@ -1621,7 +1625,9 @@ var A={
 
 /* ---------- muscu ---------- */
 var MUK=['muscu','mnew','course','perfs','cali','mcarnet','mstats','mpoids','mobj'];
-var SUBM=[['muscu','Muscu'],['course','Course'],['perfs','Perfs'],['cali','Calisthénie'],['mcarnet','Carnet'],['mstats','Progression'],['mpoids','Poids'],['mobj','Objectifs']];
+var SUBM=[['muscu','Muscu'],['course','Course'],['perfs','Perfs'],['cali','Calisthénie']];
+/* Sport : 4 onglets ; Carnet et Poids et repas rangés dans Muscu, Progression et Objectifs dans Perfs (2e ligne, toujours visible) */
+var PARM={mnew:'muscu',mcarnet:'muscu',mpoids:'muscu',mstats:'perfs',mobj:'perfs'},SUB2={muscu:[['muscu','Séances'],['mcarnet','Carnet'],['mpoids','Poids et repas']],perfs:[['perfs','Catégories'],['mstats','Progression'],['mobj','Objectifs']]};
 var EXLIB={'Développé couché':'Pectoraux','Développé incliné haltères':'Pectoraux','Écarté poulie':'Pectoraux','Pompes':'Pectoraux','Tirage vertical':'Dos','Rowing barre':'Dos','Tractions':'Dos','Tirage horizontal':'Dos','Squat':'Jambes','Presse à cuisses':'Jambes','Fentes':'Jambes','Soulevé de terre':'Dos','Soulevé de terre roumain':'Jambes','Leg curl':'Jambes','Leg extension':'Jambes','Mollets debout':'Jambes','Développé militaire':'Épaules','Élévations latérales':'Épaules','Oiseau':'Épaules','Curl biceps':'Biceps','Curl marteau':'Biceps','Dips':'Triceps','Extension triceps poulie':'Triceps','Barre au front':'Triceps','Gainage':'Abdos','Crunch':'Abdos'};
 var MUSL=['Pectoraux','Dos','Jambes','Épaules','Biceps','Triceps','Abdos','Autre'];
 var FEEL=[['facile','Facile'],['bien','Bien'],['limite','Limite'],['echec','Échec']];
@@ -2305,7 +2311,7 @@ function viewPerfs(){var bw=bwNow(),f=ui.pmf||'all',MUS=['Jambes','Pectoraux','D
  RUNS.forEach(function(R){var b=runBest(R),tr=runTier(R),nx=tr<4?R.s[tr]:0,pct=0;if(b&&tr<4){var lo=tr>0?R.s[tr-1]:R.s[0]*1.4;pct=Math.max(0,Math.min(1,(lo-b)/(lo-nx)))}else if(tr>=4)pct=1;
   G.Course+=perfRow(R.t,b?'Record '+durT(b)+' · '+paceT(b,R.km):'Pas encore de record',tr,pct,tr<4?TIERN[tr+1]+' : en moins de '+durT(nx):'',PTS[tr+1]);tot.Course+=CUM[runTier(R)]});
  var chips='<div class="chips">'+[['all','Tout']].concat(MUS.concat(['Course']).map(function(m){return [m,m]})).map(function(x){return '<button class="chipbtn'+(f===x[0]?' on':'')+'" data-act="pmus" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
- var intro=helpP()+(bw>0?'':'<div class="small mute"><a href="#mpoids">Ajoute ton poids</a> pour calculer tes catégories de muscu.</div>');
+ var intro=helpP()+(bw>0?'':'<div class="small mute"><a href="#mpoids" style="color:var(--sage-ink);font-weight:700">Ajoute ton poids</a> pour calculer tes catégories de muscu.</div>');
  var cards=MUS.concat(['Course']).filter(function(m){return f==='all'||f===m}).map(function(m){return '<section class="card"><div class="row" style="align-items:baseline"><h3>'+m+'</h3><span class="small mute">Total gagné : +'+fmt(tot[m])+'</span></div>'+G[m]+'</section>'}).join('');
  return '<div style="display:flex;flex-direction:column;gap:14px">'+intro+chips+cards+'</div>'}
 A.pmus=function(e){ui.pmf=e.dataset.v;render()};
