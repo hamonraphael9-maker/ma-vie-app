@@ -48,6 +48,10 @@ h1,h2,h3{margin:0;font-weight:500}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
 .top h1{font:600 28px/1.1 var(--disp);text-wrap:balance}
 .sub{margin:2px 0 0;color:var(--mute);font-size:13px}
+.mbar{display:flex;align-items:center;gap:6px;min-height:32px;margin:0 0 4px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.mbar .mbd{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mbc{display:inline-flex;align-items:center;gap:5px;border:0;background:var(--nav-bg);color:var(--fg);border-radius:999px;padding:0 11px;min-height:30px;font:inherit;font-weight:700;text-decoration:none;white-space:nowrap;cursor:pointer}
+.mbc svg.i{width:16px;height:16px;stroke-width:2}
 .top-r{display:flex;align-items:center;gap:8px}
 .sdot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg);background:var(--sage)}.sdot.wait{background:var(--ochre)}.sdot.err{background:var(--terra)}.iconbtn{position:relative;width:44px;height:44px;border:0;border-radius:50%;background:var(--nav-bg);display:grid;place-items:center}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -386,6 +390,13 @@ var AISLES=[FL,VP,CR,EP,'Autres'];
 
 /* ---------- icônes ---------- */
 var IC={
+ cloud:'<path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.3 9.4 4.3 4.3 0 0 0 7 18z"/>',
+ sunc:'<path d="M8.5 3v1.2M3.6 8.2H5M5 4.7l.9.9M12 4.7l-.9.9"/><path d="M5.4 11.6A3.4 3.4 0 1 1 11.6 7"/><path d="M9.5 20h7.7a3.6 3.6 0 0 0 .5-7.15 5.2 5.2 0 0 0-9.8.9A3.2 3.2 0 0 0 9.5 20z"/>',
+ rain:'<path d="M7 15h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.3 6.4 4.3 4.3 0 0 0 7 15z"/><path d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5"/>',
+ snow:'<path d="M7 15h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.3 6.4 4.3 4.3 0 0 0 7 15z"/><path d="M8 19h.01M12 21h.01M16 19h.01M10 18h.01M14 18h.01"/>',
+ storm:'<path d="M7 15h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.3 6.4 4.3 4.3 0 0 0 7 15z"/><path d="M12.5 15l-2 3.5h3.5l-2 3.5"/>',
+ fog:'<path d="M4 9h16M6 13h12M4 17h16"/>',
+ star:'<path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.4l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/>',
  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>',
  dumb:'<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>',
  home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -675,10 +686,31 @@ var KIT=['menus','recettes','stock','courses','batch'];
 var SUBS=[['menus','Menus'],['recettes','Recettes'],['stock','Stock'],['courses','Courses'],['batch','Batch']];
 function tabOn(k){return ui.tab===k||(k==='muscu'&&MUK.indexOf(ui.tab)>=0)||(k==='menus'&&KIT.indexOf(ui.tab)>=0)||(k==='accueil'&&ui.tab==='habitudes')||(k==='perso'&&PEK.indexOf(ui.tab)>=0)||(k==='accueil'&&ui.tab==='niveaux')}
 function header(){
- var now=new Date(),dl=cap(new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}).format(parse(todayK())))+' · '+hhmm(now);
- return '<header class="top"><div><h1>'+TITLES[ui.tab]+(HELP[ui.tab]?'<button class="ibtn'+(ui.inf===ui.tab?' on':'')+'" data-act="help" aria-label="Aide de la page" aria-expanded="'+(ui.inf===ui.tab)+'">i</button>':'')+'</h1><p class="sub">'+dl+'</p></div><div class="top-r"><button class="iconbtn" data-act="settings" aria-label="Réglages">'+ico('gear')+'<i id="syncdot" class="sdot ok" hidden></i></button></div></header>'+
+ var now=new Date(),dl=cap(new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short'}).format(parse(todayK()))),g=gmAll();
+ return '<div class="mbar"><span class="mbd">'+dl+' · <span id="mbt">'+hhmm(now)+'</span></span>'+wxChip()+'<a class="mbc" href="#niveaux" aria-label="Mes points : '+fmt(g.bal)+'">'+ico('star')+fmt(g.bal)+'</a></div>'+
+ '<header class="top"><div><h1>'+TITLES[ui.tab]+(HELP[ui.tab]?'<button class="ibtn'+(ui.inf===ui.tab?' on':'')+'" data-act="help" aria-label="Aide de la page" aria-expanded="'+(ui.inf===ui.tab)+'">i</button>':'')+'</h1></div><div class="top-r"><button class="iconbtn" data-act="settings" aria-label="Réglages">'+ico('gear')+'<i id="syncdot" class="sdot ok" hidden></i></button></div></header>'+
  '<nav class="nav" aria-label="Navigation">'+TABS.map(function(t){return '<a href="#'+t[0]+'"'+(tabOn(t[0])?' class="on" aria-current="page"':'')+'>'+ico(t[2])+'<span>'+t[1]+'</span></a>'}).join('')+'</nav>'
 }
+/* météo de la barre du haut : Open-Meteo (gratuit, sans compte). La ville est choisie une fois
+   (nom ou position, arrondie à 1 km) et gardée dans les réglages ; la météo est gardée 30 min dans le téléphone. */
+var WXK='asc-wx',WXC={0:['sun','Ciel dégagé'],1:['sunc','Peu nuageux'],2:['sunc','Partiellement nuageux'],3:['cloud','Couvert'],45:['fog','Brouillard'],48:['fog','Brouillard givrant']};
+function wxInfo(c,day){c=+c;var r=WXC[c]||(c>=51&&c<=67||c>=80&&c<=82?['rain',c<60?'Bruine':c>=80?'Averses':'Pluie']:c>=71&&c<=77||c===85||c===86?['snow','Neige']:c>=95?['storm','Orage']:['cloud','Nuageux']);
+ if(!day&&r[0]==='sun')return ['moon',r[1]];if(!day&&r[0]==='sunc')return ['cloud',r[1]];return r}
+function wxGet(){try{return JSON.parse(localStorage.getItem(WXK)||'null')}catch(e){return null}}
+function wxLoc(){return S&&S.set&&S.set.wxl}
+function wxChip(){var L=wxLoc(),w=wxGet(),same=L&&w&&w.lat===L.lat&&w.lon===L.lon;
+ if(L&&(!same||Date.now()-w.t>30*60e3))setTimeout(wxFetch,0);
+ if(!L)return '<button class="mbc" data-act="wx" id="wxchip">'+ico('sunc')+'Météo</button>';
+ if(!same||Date.now()-w.t>6*3600e3)return '<button class="mbc" data-act="wx" id="wxchip" aria-label="Météo">'+ico('cloud')+'–</button>';
+ var i=wxInfo(w.c,w.day);return '<button class="mbc" data-act="wx" id="wxchip" aria-label="Météo : '+i[1]+', '+Math.round(w.temp)+' degrés">'+ico(i[0])+Math.round(w.temp)+'°</button>'}
+function wxFetch(force){var L=wxLoc();if(!L||wxFetch.busy)return;if(!force&&Date.now()-(wxFetch.at||0)<120e3)return;wxFetch.busy=1;wxFetch.at=Date.now();
+ fetch('https://api.open-meteo.com/v1/forecast?latitude='+L.lat+'&longitude='+L.lon+'&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(o){var c=o.current||{},d=o.daily||{};
+  var w={t:Date.now(),lat:L.lat,lon:L.lon,temp:c.temperature_2m,c:c.weather_code,day:c.is_day!==0,mx:(d.temperature_2m_max||[])[0],mn:(d.temperature_2m_min||[])[0],pp:(d.precipitation_probability_max||[])[0]};
+  if(typeof w.temp!=='number')throw 0;try{localStorage.setItem(WXK,JSON.stringify(w))}catch(e){}
+  var el=document.getElementById('wxchip');if(el)el.outerHTML=wxChip();if(document.getElementById('wxbox'))A.wx()}).catch(function(){}).then(function(){wxFetch.busy=0})}
+function wxSet(L){S.set.wxl=L;save();wxFetch(true);closeModal();render();toast('Météo : '+L.n)}
+function wxCity(q){fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&format=json&name='+encodeURIComponent(q)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(o){var x=o&&o.results&&o.results[0];if(!x){toast('Ville introuvable');return}
+  wxSet({lat:Math.round(x.latitude*100)/100,lon:Math.round(x.longitude*100)/100,n:x.name+(x.admin1&&x.admin1!==x.name?' ('+x.admin1+')':'')})}).catch(function(){toast('Pas de réseau pour chercher la ville')})}
 /* aides des pages : repliées, elles s'ouvrent avec le bouton i à côté du titre */
 var HELP={
  perfs:'<b>Où tu te situes.</b> Comparé à des repères d’athlètes (approximatifs, pour un homme). « Intermédiaire » correspond à peu près à quelqu’un qui s’entraîne régulièrement. Chaque catégorie atteinte donne des points une seule fois : Novice +100, Intermédiaire +300, Avancé +1 000, Élite +5 000.',
@@ -688,7 +720,8 @@ var HELP={
  cali:'Chaque catégorie atteinte rapporte des points une seule fois (Novice +100, Intermédiaire +300, Avancé +1 000, Élite +5 000). Repères approximatifs.',
  courses:'<b>La liste</b> se remplit avec les repas des 7 prochains jours, moins ce qui est déjà en stock. Un même aliment n’y apparaît qu’une fois.<br><b>Prix :</b> touche le prix d’un article pour noter ce que tu as vraiment payé. Je le retiens et je recalcule tes coûts avec, dans la liste, les menus et le batch.<br><b>Ticket :</b> le total payé en caisse remplace le détail par article dans ton budget (Perso).<br><b>Budget :</b> il repart à zéro chaque dimanche, et les articles achetés les semaines d’avant quittent la liste.',
  mpoids:'Les jours en vert sont des jours de séance. Avec un menu « Muscu / repos », l’appli y met plus de kcal. Les jours de séance se règlent dans l’habitude « Séance de muscu ». Les photos restent dans ton appli et ton dépôt privé.',
- menus:'Pour déplacer un repas : maintiens-le 1 seconde, puis glisse-le sur un jour de la bande.'
+ menus:'Pour déplacer un repas : maintiens-le 1 seconde, puis glisse-le sur un jour de la bande.',
+ niveaux:'<b>Gagner des points :</b> habitude faite +10 · journée réussie +30 · tâche +10 (5 par jour maximum) · séance de sport +40 (2 max par jour) · record +10 · lecture +15 · journal +15 · nutrition tenue +20 · courses faites +20 · quête +100 · succès : facile +100, moyen +300, difficile +1 000, légendaire +5 000.<br><b>Série :</b> chaque jour réussi d’affilée rapporte un bonus, +20 points dès 7 jours, +50 dès 30, +100 dès 100. Un jour raté par semaine ne casse pas la série (jour de repos).<br><b>Niveau :</b> 50 niveaux, 300 000 points pour le dernier. Les jours passés se figent à l’ouverture du lendemain.<br><b>Récompenses :</b> elles se paient en points. Dépenser des points ne fait pas baisser ton niveau.'
 };
 function helpP(){return HELP[ui.tab]&&ui.inf===ui.tab?'<section class="card help">'+HELP[ui.tab]+'</section>':''}
 /* ---------- habitudes ---------- */
@@ -764,10 +797,9 @@ function hPart(h,d){var ss=hSteps(h);if(ss)return ss.filter(function(x){return s
 function dayStat(d){var n=0,k=0;if(S.start&&d<S.start)return {n:0,k:0,p:null};S.habits.forEach(function(h){if(hSched(h,d)){n++;if(hDone(h,d))k++}});return {n:n,k:k,p:n?k/n:null}}
 function okDay(d){var s=dayStat(d);return s.p!==null&&s.p*100>=(S.set.streak||80)}
 function firstDay(){var m=todayK();S.habits.forEach(function(h){if(h.since&&h.since<m)m=h.since});return m}
-function streakNow(){var t=todayK(),fd=firstDay(),d=t,n=0;
- while(d>=fd){var s=dayStat(d);if(s.p===null){d=addD(d,-1);continue}if(okDay(d))n++;else if(d!==t)break;d=addD(d,-1)}return n}
-function bestStreak(){var t=todayK(),d=firstDay(),best=0,cur=0;
- while(d<=t){var s=dayStat(d);if(s.p!==null){if(okDay(d)){cur++;if(cur>best)best=cur}else if(d!==t)cur=0}d=addD(d,1)}return best}
+/* série de journées réussies : une seule règle partout, celle de Niveau (un jour raté par semaine ne la casse pas) */
+function streakNow(){gmAdvance();var G=GM(),t=todayK();return (G.run.ok||0)+(gmStart()<=t&&okDay(t)?1:0)}
+function bestStreak(){return Math.max(GM().best.ok||0,streakNow())}
 function nextHabit(d){var now=new Date(),nm=nowM(),best=null;
  S.habits.forEach(function(h){var ht=hTime(h,d);if(!ht||!hSched(h,d)||hDone(h,d))return;var a=ht.split(':'),m=(+a[0])*60+(+a[1]);if(m<nm-30)return;if(!best||m<best.m)best={h:h,m:m}});
  if(!best)return null;var diff=best.m-nm;return {h:best.h,when:diff<=0?'maintenant':(diff<60?'dans '+diff+' min':'dans '+dur(diff))}}
@@ -899,7 +931,7 @@ function viewHome(){
   var title=big?big.title:night?(bt?(nowM()<hmM(bt)?'Au lit à '+bt:'C’est l’heure d’aller au lit'):'Bonne nuit'):(left.length||un.some(function(x){return !x.done})?'Rien d’horaire à suivre':'Tout est fait aujourd’hui');
   var sub=big?(big.t+' · '+agMeta(big,d)):'';
   var wb='';if(sec){var mn=(+sec.t.slice(0,2))*60+(+sec.t.slice(3,5))-nowM();if(mn<=60&&mn>0&&(S.water[d]||0)<S.set.water)wb='<button class="pillbtn" data-act="water" data-ml="500">Bois 500 ml</button>'}
-  hero='<section class="card deep" style="display:flex;flex-direction:column;gap:14px"><div class="ringwrap">'+hRing(ag.length?doneN/ag.length:0,doneN+'/'+ag.length)+'<div style="min-width:0"><div class="eyebrow">'+(cur?'Maintenant':night?'Ce soir':'Ensuite')+'</div><h2 class="hh">'+esc(title)+'</h2>'+(sub?'<p class="mute" style="margin:4px 0 0;font-size:13px">'+esc(sub)+'</p>':'')+'<div class="pills" style="margin-top:8px"><span class="pill first">'+ico('flame')+sk+' jour'+(sk>1?'s':'')+' de suite</span></div></div></div>'+(sec?'<div class="remind"><div style="min-width:0"><div class="small mute">Ensuite · '+(function(){var m=(+sec.t.slice(0,2))*60+(+sec.t.slice(3,5))-nowM();return m<60?'dans '+m+' min':'dans '+dur(m)})()+'</div><b>'+sec.t+' · '+esc(sec.title)+'</b></div>'+wb+'</div>':tmr?'<div class="remind"><div style="min-width:0"><div class="small mute">Demain</div><b>'+tmr.t+' · '+esc(tmr.title)+'</b></div></div>':'')+'</section>'}
+  hero='<section class="card deep" style="display:flex;flex-direction:column;gap:14px"><div class="ringwrap">'+hRing(ag.length?doneN/ag.length:0,doneN+'/'+ag.length)+'<div style="min-width:0"><div class="eyebrow">'+(cur?'Maintenant':night?'Ce soir':'Ensuite')+'</div><h2 class="hh">'+esc(title)+'</h2>'+(sub?'<p class="mute" style="margin:4px 0 0;font-size:13px">'+esc(sub)+'</p>':'')+'</div></div>'+(sec?'<div class="remind"><div style="min-width:0"><div class="small mute">Ensuite · '+(function(){var m=(+sec.t.slice(0,2))*60+(+sec.t.slice(3,5))-nowM();return m<60?'dans '+m+' min':'dans '+dur(m)})()+'</div><b>'+sec.t+' · '+esc(sec.title)+'</b></div>'+wb+'</div>':tmr?'<div class="remind"><div style="min-width:0"><div class="small mute">Demain</div><b>'+tmr.t+' · '+esc(tmr.title)+'</b></div></div>':'')+'</section>'}
  var w=S.water[d]||0,kc=dayKcal(d,true),pas=S.habits.filter(function(h){return h.id==='h-pas'&&hSched(h,d)})[0],tk=tasksFor(d),tkd=tk.filter(function(t){return t.done}).length,st=dayStat(d);
  var fcs=!!(S.focus&&S.focus[d]);var tiles=fcs?'':'<div class="tiles">'+tile('Eau',(w/1000).toFixed(1).replace('.',',')+' / '+(wGoal(d)/1000).toFixed(1).replace('.',',')+' L',w/wGoal(d),'var(--water)','<button class="tbtn" data-act="water" data-ml="250">+ 250 ml</button>')+tile('Calories',fmt(kc)+' / '+fmt(dayTarget(d).kcal||S.set.kcal),kc/(dayTarget(d).kcal||S.set.kcal),'var(--terra)','<a class="tbtn" href="#menus">Menus</a>')+(pas?tile('Pas',fmt(hVal(pas,d)),hVal(pas,d)/hTarget(pas,d),'var(--terra)','<button class="tbtn" data-act="hstep" data-id="'+pas.id+'" data-d="'+d+'" data-n="-1" aria-label="Moins de pas">−</button><button class="tbtn" data-act="hstep" data-id="'+pas.id+'" data-d="'+d+'" data-n="1" aria-label="Plus de pas">+</button>'):tile('Habitudes',st.k+' / '+st.n,st.n?st.k/st.n:0,'var(--sage)'))+tile('Tâches',tk.length?tkd+' / '+tk.length:'Aucune',tk.length?tkd/tk.length:0,'var(--sage)','<a class="tbtn" href="#taches">Voir</a>')+'</div>';
  /* ce que montrent déjà les tuiles (eau, calories, pas) n'est pas répété dans « Sans horaire » */
@@ -907,7 +939,7 @@ function viewHome(){
  var tlh='<div class="row" style="align-items:baseline;margin-top:4px"><h2 class="sect" style="margin:0">Heure par heure</h2><span class="small mute">'+left.length+' restante'+(left.length>1?'s':'')+'</span></div>'+(tl.length?'<div class="tl">'+tl.map(function(x){return tlRow(x,d,x===cur?'now':x===nxt[0]||(!cur&&x===nxt[0])?'next':'')}).join('')+'</div>':'<section class="card"><p class="mute" style="margin:0">Aucun horaire pour aujourd’hui. Ajoute une heure à tes habitudes ou à tes tâches.</p></section>');
  var unh=unS.length?'<section class="card"><div class="hhead"><span class="mute" style="display:flex">'+ico('clock')+'</span><h3 style="flex:1">Sans horaire</h3><span class="small mute">'+unS.filter(function(x){return x.done}).length+' / '+unS.length+'</span></div>'+unS.map(function(x){return x.k==='h'?habitRow(x.h,d):x.k==='t'?taskRow(x.task):''}).join('')+'</section>':'';
  var acts='<div class="chips"><button class="chipbtn" data-act="newtask" data-d="'+d+'">+ Tâche</button><a class="chipbtn" href="#habitudes">Gérer mes habitudes</a></div>';
- return '<div style="display:flex;flex-direction:column;gap:16px">'+syncWarn()+gmBanner()+(parse(todayK()).getDay()===0?bilanBanner():'')+hero+ecoleCard()+remCard()+tiles+tlh+unh+acts+(fcs?'':'<h2 class="sect">Cuisine du jour</h2>'+viewKitchenHome())+'</div>'
+ return '<div style="display:flex;flex-direction:column;gap:16px">'+syncWarn()+(parse(todayK()).getDay()===0?bilanBanner():'')+hero+ecoleCard()+remCard()+tiles+tlh+unh+acts+(fcs?'':'<h2 class="sect">Cuisine du jour</h2>'+viewKitchenHome())+'</div>'
 }
 function viewTasksList(){
  var td=todayK(),f=ui.tf||'all',w1=addD(td,7);
@@ -1103,7 +1135,7 @@ function viewBilan(){var t=todayK(),ws=bilanWeek(),we=addD(ws,6),cur=mondayOf(t)
  if(nx&&nx.length)goals+='<section class="card" style="display:flex;flex-direction:column;gap:6px"><div class="row" style="align-items:baseline"><h3>Objectifs de la semaine suivante</h3><span class="small mute">validés</span></div>'+nx.map(function(g,i){return '<button data-act="bgedit" data-i="'+i+'" style="width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;min-height:48px;padding:8px 0">'+esc(g.t)+'</button>'}).join('')+'</section>';
  else goals+='<section class="card" style="display:flex;flex-direction:column;gap:8px"><div class="row" style="align-items:baseline"><h3>Objectifs de la semaine suivante</h3><span class="small mute">propositions</span></div><div class="small mute" style="line-height:1.4">Je cible tes trois points les plus faibles. Touche un objectif pour le modifier.</div>'+ui.bgs.map(function(g,i){return '<button data-act="bgedit" data-i="'+i+'" style="width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;min-height:48px;padding:8px 0">'+esc(g.t)+'</button>'}).join('')+'<button class="btn primary" data-act="bgsave">Valider ces objectifs</button></section>';
  if(qs.length&&qd===qs.length&&!bl.seen)bl.seen={};if(qd===qs.length&&bl.seen&&!bl.seen[ws]){bl.seen[ws]=1;setTimeout(function(){fxPush({k:'quest',eyebrow:'Semaine parfaite',title:'Toutes les quêtes validées',text:'Bien joué : '+b.xp+' points cette semaine.',conf:40,sparks:16,toast:'Semaine parfaite'})},700);save()}
- return '<div style="display:flex;flex-direction:column;gap:16px">'+back+nav+hero+tiles+quests+sw+goals+'</div>'}
+ return '<div style="display:flex;flex-direction:column;gap:16px">'+back+nav+hero+tiles+sw+goals+'</div>'}
 function bilanWeek0(){var t=todayK();return parse(t).getDay()===0?mondayOf(t):addD(mondayOf(t),-7)}
 function bilanLink(){return '<a class="card" href="#bilan" style="display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;color:inherit"><span><b style="font:600 17px var(--disp)">Bilan de la semaine</b><span class="small mute" style="display:block">Ce que tu as fait, tes points et tes objectifs</span></span><span aria-hidden="true">›</span></a>'}
 function bilanBanner(){var t=todayK();if(S.start&&t<S.start)return '';var d=parse(t).getDay(),b=bilanData(d===0?mondayOf(t):addD(mondayOf(t),-7));if(!b.active)return '';return '<a class="card" href="#bilan" style="display:flex;flex-direction:column;gap:4px;text-decoration:none;color:inherit"><div class="row" style="align-items:baseline"><b style="font:600 18px var(--disp)">Ton bilan de la semaine</b><span class="small mute">+'+b.xp+' points</span></div><span class="small mute">'+(d===0?'Il est prêt : vois ce que tu as fait et fixe tes objectifs de la semaine prochaine.':'Vois ta dernière semaine et tes objectifs.')+'</span></a>'}
@@ -1996,7 +2028,10 @@ var RSTART=[1,6,11,16,21,26,31,37,43,50];
 var ROM=['I','II','III','IV','V','VI','VII'];
 var BTIER=[['f','Facile',100],['m','Moyen',300],['d','Difficile',1000],['l','Légendaire',5000]];
 function GM(){if(!S.gm)S.gm={rw:[],lv:1};var g=S.gm;if(!g.rw)g.rw=[];if(!g.cnt)g.cnt={ok:0,mac:0,sl:0,wa:0,bm:0};if(!g.run)g.run={ok:0,jr:0};if(!g.best)g.best={ok:0,jr:0};if(!g.mx)g.mx={};if(g.xpc==null)g.xpc=0;if(g.qxc==null)g.qxc=0;if(g.sbc==null)g.sbc=0;if(g.bcc==null)g.bcc=0;if(g.spent==null)g.spent=0;
- if(!g.seeded){g.seeded=1;if(!g.rw.length){[['Petite récompense (resto, soirée série…)',150,1],['Moyenne récompense (livre, sortie…)',600,1],['Grande récompense (tenue, écouteurs…)',2500,1],['Rang D : un plaisir de 10 à 15 €',0,6],['Rang C : environ 30 €',0,11],['Rang B : environ 60 €',0,16],['Rang A : environ 100 €, une journée ou un week-end',0,21]].forEach(function(x){g.rw.push({id:uid(),t:x[0],cost:x[1],lvl:x[2],got:false,n:0})})}}
+ if(!g.seeded){g.seeded=1;if(!g.rw.length){g.pts=1;[['Petite récompense (resto, soirée série…)',1500,1],['Moyenne récompense (livre, sortie…)',6000,1],['Grande récompense (tenue, écouteurs…)',25000,1],['Rang D : un plaisir de 10 à 15 €',0,6],['Rang C : environ 30 €',0,11],['Rang B : environ 60 €',0,16],['Rang A : environ 100 €, une journée ou un week-end',0,21]].forEach(function(x){g.rw.push({id:uid(),t:x[0],cost:x[1],lvl:x[2],got:false,n:0})})}}
+ /* déc. 2026 : les pièces deviennent des points (1 pièce = 10 points) ; dépenser ne fait pas baisser le niveau */
+ if(!g.pts){g.pts=1;g.rw.forEach(function(r){if(r.cost>0)r.cost=r.cost*10});g.spp=(g.spent||0)*10;g.sbp=(g.sbc||0)*10;g.bcp=(g.bcc||0)*10;setTimeout(save,0)}
+ if(g.spp==null)g.spp=0;if(g.sbp==null)g.sbp=0;if(g.bcp==null)g.bcp=0;
  return g}
 function xpFor(L){if(L<=1)return 0;if(L>=50)return 300000;return 125*(L-1)*(L-1)}
 function lvOf(xp){var L=1;while(L<50&&xp>=xpFor(L+1))L++;return L}
@@ -2022,7 +2057,7 @@ function gmFlags(d){return {ok:okDay(d),mac:dayMacros(d).k>0&&macrosOk(d),sl:!!s
 function gmAdvance(){var G=GM(),t=todayK(),st=gmStart(),ch=false;
  if(!G.cd||G.cd<addD(st,-1))G.cd=addD(st,-1);
  while(addD(G.cd,1)<t&&addD(G.cd,1)>=st){var d=addD(G.cd,1),f=gmFlags(d);G.xpc+=gmDay(d).xp;
-  if(f.ok){G.run.ok++;if(G.run.ok>G.best.ok)G.best.ok=G.run.ok;G.sbc+=G.run.ok>=100?10:G.run.ok>=30?5:G.run.ok>=7?2:0}else{var wkr=mondayOf(d);if(G.run.ok>0&&G.rwk!==wkr){G.rwk=wkr;G.rest=(G.rest||0)+1}else G.run.ok=0}
+  if(f.ok){G.run.ok++;if(G.run.ok>G.best.ok)G.best.ok=G.run.ok;G.sbp+=G.run.ok>=100?100:G.run.ok>=30?50:G.run.ok>=7?20:0}else{var wkr=mondayOf(d);if(G.run.ok>0&&G.rwk!==wkr){G.rwk=wkr;G.rest=(G.rest||0)+1}else G.run.ok=0}
   if(f.jr){G.run.jr++;if(G.run.jr>G.best.jr)G.best.jr=G.run.jr}else G.run.jr=0;
   ['ok','mac','sl','wa'].forEach(function(k){if(f[k])G.cnt[k]++});G.cd=d;ch=true}
  if(G.cd<addD(st,-1)){G.cd=addD(st,-1)}
@@ -2030,7 +2065,7 @@ function gmAdvance(){var G=GM(),t=todayK(),st=gmStart(),ch=false;
  while(addD(G.qd,7)<mondayOf(t)){var ws=addD(G.qd,7);gmWeekQ(ws).forEach(function(q){if(q.done)G.qxc+=q.xp});G.qd=ws;ch=true}
  if(!G.bmd)G.bmd=mKey(addD(st,-1));
  var cm=mKey(t);while(true){var nx=new Date(+G.bmd.slice(0,4),+G.bmd.slice(5,7),1),nk=nx.getFullYear()+'-'+pad2(nx.getMonth()+1);if(nk>=cm)break;
-  var sp=peSpent(nk),n=PE().tx.filter(function(x){return mKey(x.d)===nk}).length;if(PE().bud>0&&n>0&&sp<=PE().bud)G.cnt.bm++;var bm=gmMonthOk(nk);if(bm.n>0&&bm.ok>=bm.n){G.bcc+=300;G.bossn=(G.bossn||0)+1}G.bmd=nk;ch=true}
+  var sp=peSpent(nk),n=PE().tx.filter(function(x){return mKey(x.d)===nk}).length;if(PE().bud>0&&n>0&&sp<=PE().bud)G.cnt.bm++;var bm=gmMonthOk(nk);if(bm.n>0&&bm.ok>=bm.n){G.bcp+=3000;G.bossn=(G.bossn||0)+1}G.bmd=nk;ch=true}
  if(ch)save()}
 function gmMonthOk(mk,upTo){var st=gmStart(),y=+mk.slice(0,4),m=+mk.slice(5,7),dim=new Date(y,m,0).getDate(),el=0,ok=0,i,d,t=todayK();
  for(i=1;i<=dim;i++){d=mk+'-'+pad2(i);if(d<st)continue;el++;if(d<=t&&okDay(d))ok++}
@@ -2069,32 +2104,37 @@ function bonusOf(t){return BTIER.filter(function(x){return x[0]===t})[0][2]}
 function gmBadgeBonus(v,lvl){var s=0;BDEF.forEach(function(d){d[1].forEach(function(b){if((lvl?b[1]==='L':b[1]!=='L')&&v[b[1]]>=b[2])s+=bonusOf(b[0])})});return s}
 function gmAll(){var t=todayK(),st=gmStart(),G;gmAdvance();G=GM();var started=st<=t,td=started?gmDay(t):{xp:0,items:[]},xp=G.xpc+td.xp,qx=G.qxc,ws=started?mondayOf(t):null;
  if(ws)gmWeekQ(ws).forEach(function(q){if(q.done)qx+=q.xp});
- var v0=gmVals(1),tot0=xp+qx+(started?gmBadgeBonus(v0,false):0),L0=lvOf(tot0),v=gmVals(L0),tot=tot0+(started?gmBadgeBonus(v,true):0),L=lvOf(tot),a=xpFor(L),b=L<50?xpFor(L+1):xpFor(50),wxp=0,k;
+ var sb=(G.sbp||0)+(G.bcp||0),v0=gmVals(1),tot0=xp+qx+sb+(started?gmBadgeBonus(v0,false):0),L0=lvOf(tot0),v=gmVals(L0),tot=tot0+(started?gmBadgeBonus(v,true):0),L=lvOf(tot),a=xpFor(L),b=L<50?xpFor(L+1):xpFor(50),wxp=0,k;
  if(started){var wk=mondayOf(t);for(k=0;k<7;k++){var dd=addD(wk,k);if(dd<=t&&dd>=st)wxp+=(dd===t?td.xp:(gmDay(dd).xp))}}
- return {coins:Math.floor(tot/10)+G.sbc+G.bcc-G.spent,xp:tot,L:L,a:a,b:b,p:L>=50?1:(tot-a)/(b-a),today:td,wxp:wxp,qx:qx,bon:tot-xp-qx,vals:v,started:started,st:st}}
+ return {bal:Math.max(0,tot-(G.spp||0)),sb:sb,xp:tot,L:L,a:a,b:b,p:L>=50?1:(tot-a)/(b-a),today:td,wxp:wxp,qx:qx,bon:tot-xp-qx-sb,vals:v,started:started,st:st}}
 function gmBanner(){var g=gmAll();return '<a class="card" href="#niveaux" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit"><div class="row" style="align-items:baseline"><b style="font:600 18px var(--disp)">Niveau '+g.L+' · '+gmLabel(g.L)+'</b><span class="small mute">'+(g.started?(g.L>=50?'niveau maximum':(g.xp-g.a)+' / '+(g.b-g.a)+' points'):'dès le '+dLab(g.st))+'</span></div><div class="bar"><i style="width:'+Math.round(g.p*100)+'%;background:var(--ochre)"></i></div></a>'}
-function viewNiveaux(){var g=gmAll(),G=GM(),t=todayK();
+function viewNiveaux(){var g=gmAll(),G=GM(),t=todayK(),tab=ui.nv||'pr';
  if(g.L>(G.lv||1)&&g.started){setTimeout(function(){toast('Niveau '+g.L+' atteint : '+gmLabel(g.L)+' !')},300)}if(g.L!==G.lv){G.lv=g.L;save()}
- var hero='<section class="card deep" style="display:flex;flex-direction:column;gap:10px"><div class="eyebrow">'+gmLabel(g.L)+'</div><div style="font:500 44px/1 var(--disp)">Niveau '+g.L+'</div>'+(g.started?'<div class="bar"><i style="width:'+Math.round(g.p*100)+'%;background:var(--ochre)"></i></div><div class="small mute">'+(g.L>=50?'Niveau maximum atteint':(g.xp-g.a)+' / '+(g.b-g.a)+' points pour le niveau '+(g.L+1))+' · total '+fmt(g.xp)+' / 300 000</div>':'<div class="small mute">Les points commencent le '+dayLong(g.st)+', comme tes statistiques.</div>')+'</section>';
- var tl=g.today.items.length?g.today.items.map(function(x){return '<div class="row" style="font-size:14px"><span>'+esc(x[0])+'</span><b>+'+x[1]+'</b></div>'}).join(''):'<p class="mute" style="margin:0">Rien de gagné pour l’instant aujourd’hui.</p>';
- var today='<section class="card" style="display:flex;flex-direction:column;gap:8px"><div class="row" style="align-items:baseline"><h3>Aujourd’hui</h3><b style="font:500 24px var(--disp)">+'+g.today.xp+'</b></div>'+tl+'<div class="small mute">Cette semaine : +'+g.wxp+' points</div></section>';
- var qs=gmWeekQ(mondayOf(t)),quests='<section class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row" style="align-items:baseline"><h3>Quêtes de la semaine</h3><span class="small mute">+100 points chacune</span></div>'+qs.map(function(q){return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row" style="font-size:14px"><span>'+(q.done?'✓ ':'')+'<b>'+q.t+'</b></span><span>'+Math.min(q.v,q.n)+' / '+q.n+' · +'+q.xp+'</span></div><div class="bar"><i style="width:'+Math.min(100,q.v/q.n*100)+'%;background:'+(q.done?'var(--sage)':'var(--ochre)')+'"></i></div>'+(q.end&&!q.done&&q.w?'<div class="small mute">Validée à la fin de la semaine.</div>':'')+'</div>'}).join('')+'</section>';
- var rws=G.rw.slice().sort(function(a,b){return (a.cost||0)-(b.cost||0)||a.lvl-b.lvl}),rwRow=function(r){var c=r.cost||0,okL=g.L>=r.lvl,ok=okL&&(!c||g.coins>=c),gone=!c&&r.got;return '<div style="display:flex;gap:10px;align-items:center;min-height:52px;border-top:1px solid var(--line);padding:6px 0"><button data-act="gmrw" data-id="'+r.id+'" style="flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;text-align:left;'+(ok||gone?'':'opacity:.55')+'"><b style="display:block;font-size:14px">'+esc(r.t)+'</b><span class="small mute">'+(c?fmt(c)+' pièces'+(r.lvl>1?' · niveau '+r.lvl:'')+(r.n?' · prise '+r.n+' fois':''):'Niveau '+r.lvl+(r.got?' · obtenue':okL?' · débloquée':''))+'</span></button>'+(ok&&!gone?'<button class="btn sm primary" data-act="gmget" data-id="'+r.id+'">Réclamer</button>':'')+'</div>'};
- var shop=rws.filter(function(r){return r.cost>0}),rk=rws.filter(function(r){return !(r.cost>0)});
- var rw='<section class="card" style="display:flex;flex-direction:column;gap:8px"><div class="row" style="align-items:baseline"><h3>Mes récompenses</h3><button class="btn sm" data-act="gmrw">+ Ajouter</button></div><div class="small mute">Tu as <b>'+fmt(g.coins)+' pièces</b> : 1 pièce pour 10 points, plus les bonus de série et le boss du mois.</div>'+(shop.length?'<div class="eyebrow" style="margin-top:6px">À acheter avec des pièces</div>'+shop.map(rwRow).join(''):'')+(rk.length?'<div class="eyebrow" style="margin-top:10px">Récompenses de rang</div>'+rk.map(rwRow).join(''):'')+(rws.length?'':'<p class="mute" style="margin:0">Aucune récompense pour l’instant.</p>')+'</section>';
- var bs=gmMonthOk(mKey(t)),mons=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],boss=bs.n?'<section class="card" style="display:flex;flex-direction:column;gap:8px"><div class="row" style="align-items:baseline"><h3>Boss du mois</h3><span class="small mute">+300 pièces</span></div><div class="row" style="font-size:14px"><span>'+(bs.ok>=bs.n?'✓ ':'')+'<b>'+bs.n+' journées réussies en '+mons[+mKey(t).slice(5,7)-1]+'</b></span><span>'+bs.ok+' / '+bs.n+'</span></div><div class="bar"><i style="width:'+Math.min(100,bs.ok/bs.n*100)+'%;background:'+(bs.ok>=bs.n?'var(--sage)':'var(--ochre)')+'"></i></div><div class="small mute">Validé à la fin du mois.'+(G.bossn?' Déjà battu '+G.bossn+' fois.':'')+'</div></section>':'';
- var rn=G.run.ok,strk='<section class="card" style="display:flex;flex-direction:column;gap:4px"><div class="row" style="align-items:baseline"><h3>Série de journées réussies</h3><b style="font:500 22px var(--disp)">'+rn+' j</b></div><div class="small mute">Bonus de pièces par jour réussi : +2 dès 7 jours, +5 dès 30, +10 dès 100. Un jour raté par semaine ne casse pas la série (jour de repos).</div></section>';
- var v=g.vals,tc={f:[0,0],m:[0,0],d:[0,0],l:[0,0]};
- var rows=BDEF.map(function(d){var nx=null,dn=0;d[1].forEach(function(b){var ok=v[b[1]]>=b[2];tc[b[0]][1]++;if(ok){dn++;tc[b[0]][0]++}else if(!nx)nx=b});
-  return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row" style="font-size:14px"><b>'+d[0]+'</b><span class="small mute">'+dn+' / '+d[1].length+'</span></div>'+(nx?'<div class="small mute">Prochain · '+BTIER.filter(function(x){return x[0]===nx[0]})[0][1]+' : '+nx[3]+' · '+fmt(Math.floor(v[nx[1]]))+' / '+fmt(nx[2])+' · +'+bonusOf(nx[0])+'</div><div class="bar"><i style="width:'+Math.min(100,v[nx[1]]/nx[2]*100)+'%;background:var(--sage)"></i></div>':'<div class="small" style="color:var(--sage-ink)">★ Tous les succès de ce domaine sont débloqués.</div>')+'</div>'}).join('');
- var sum=BTIER.map(function(x){return x[1]+' '+tc[x[0]][0]+'/'+tc[x[0]][1]}).join(' · ');
- var badges='<section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="row" style="align-items:baseline"><h3>Succès</h3><span class="small mute">+'+fmt(g.bon)+' points gagnés</span></div><div class="small mute">'+sum+'</div>'+rows+'<div class="small mute">Bonus : facile +100 · moyen +300 · difficile +1 000 · légendaire +5 000. Les plus durs prennent des années.</div></section>';
- var rules='<section class="card"><h3>Comment gagner des points</h3><div class="small mute" style="line-height:1.6;margin-top:6px">Habitude faite +10 · journée réussie +30 · tâche +10 (5 par jour maximum) · séance de sport +40 (2 max par jour) · record +10 · lecture +15 · journal +15 · nutrition tenue +20 · courses faites +20 · quêtes +100 · succès (bonus). 50 niveaux, 300 000 points pour le dernier. Les jours passés se figent à l’ouverture du lendemain.</div></section>';
- return '<div style="display:flex;flex-direction:column;gap:14px">'+hero+today+quests+boss+strk+rw+badges+rules+'</div>'}
-A.gmrw=function(e){var G=GM(),r=e.dataset.id?G.rw.filter(function(x){return x.id===e.dataset.id})[0]:null;r=r||{t:'',cost:150,lvl:1};
- openModal('<h2>'+(r.id?'Modifier la récompense':'Nouvelle récompense')+'</h2><form data-form="gmrw" data-id="'+(r.id||'')+'" style="display:flex;flex-direction:column;gap:12px">'+fld('gr-t','Récompense',inp('gr-t',r.t,'text','required placeholder="Un resto"'))+fld('gr-c','Prix en pièces (0 = récompense de rang)',inp('gr-c',r.cost||0,'number','min="0" inputmode="numeric"'))+fld('gr-l','Niveau minimum',inp('gr-l',r.lvl,'number','min="1" inputmode="numeric" required'))+'<div class="acts">'+(r.id?'<button type="button" class="btn terra" data-act="gmrwdel" data-id="'+r.id+'">Supprimer</button>':'')+'<button type="button" class="btn" data-act="close">Annuler</button><button class="btn primary" type="submit">Enregistrer</button></div></form>')};
+ var hero='<section class="card deep" style="display:flex;flex-direction:column;gap:10px"><div class="eyebrow">'+gmLabel(g.L)+'</div><div style="font:500 44px/1 var(--disp)">Niveau '+g.L+'</div>'+(g.started?'<div class="bar"><i style="width:'+Math.round(g.p*100)+'%;background:var(--ochre)"></i></div><div class="small mute">'+(g.L>=50?'Niveau maximum atteint':fmt(g.xp-g.a)+' / '+fmt(g.b-g.a)+' points pour le niveau '+(g.L+1))+'</div>':'<div class="small mute">Les points commencent le '+dayLong(g.st)+', comme tes statistiques.</div>')+'</section>';
+ var tabs='<div class="chips" role="tablist">'+[['pr','Progrès'],['rw','Récompenses'],['su','Succès']].map(function(x){return '<button class="chipbtn'+(tab===x[0]?' on':'')+'" role="tab" aria-selected="'+(tab===x[0])+'" data-act="nvtab" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
+ var body='';
+ if(tab==='pr'){
+  var tl=g.today.items.length?g.today.items.map(function(x){return '<div class="row" style="font-size:14px"><span>'+esc(x[0])+'</span><b>+'+x[1]+'</b></div>'}).join(''):'<p class="mute" style="margin:0">Rien de gagné pour l’instant aujourd’hui.</p>';
+  var today='<section class="card" style="display:flex;flex-direction:column;gap:8px"><div class="row" style="align-items:baseline"><h3>Aujourd’hui</h3><b style="font:500 24px var(--disp)">+'+g.today.xp+'</b></div>'+tl+'<div class="small mute">Cette semaine : +'+fmt(g.wxp)+' points</div></section>';
+  var rn=streakNow(),bst=bestStreak(),strk='<section class="card" style="display:flex;flex-direction:column;gap:4px"><div class="row" style="align-items:baseline"><h3>Série de journées réussies</h3><b style="font:500 22px var(--disp)">'+rn+' j</b></div><div class="small mute">Meilleure série : '+bst+' j'+(rn>=7?' · bonus du jour réussi : +'+(rn>=100?100:rn>=30?50:20)+' points':' · bonus dès 7 jours')+'</div></section>';
+  var qs=gmWeekQ(mondayOf(t)),quests='<section class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row" style="align-items:baseline"><h3>Quêtes de la semaine</h3><span class="small mute">+100 points chacune</span></div>'+qs.map(function(q){return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row" style="font-size:14px"><span>'+(q.done?'✓ ':'')+'<b>'+q.t+'</b></span><span>'+Math.min(q.v,q.n)+' / '+q.n+' · +'+q.xp+'</span></div><div class="bar"><i style="width:'+Math.min(100,q.v/q.n*100)+'%;background:'+(q.done?'var(--sage)':'var(--ochre)')+'"></i></div>'+(q.end&&!q.done&&q.w?'<div class="small mute">Validée à la fin de la semaine.</div>':'')+'</div>'}).join('')+'</section>';
+  var bs=gmMonthOk(mKey(t)),mons=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],boss=bs.n?'<section class="card" style="display:flex;flex-direction:column;gap:8px"><div class="row" style="align-items:baseline"><h3>Boss du mois</h3><span class="small mute">+3 000 points</span></div><div class="row" style="font-size:14px"><span>'+(bs.ok>=bs.n?'✓ ':'')+'<b>'+bs.n+' journées réussies en '+mons[+mKey(t).slice(5,7)-1]+'</b></span><span>'+bs.ok+' / '+bs.n+'</span></div><div class="bar"><i style="width:'+Math.min(100,bs.ok/bs.n*100)+'%;background:'+(bs.ok>=bs.n?'var(--sage)':'var(--ochre)')+'"></i></div><div class="small mute">Validé à la fin du mois.'+(G.bossn?' Déjà battu '+G.bossn+' fois.':'')+'</div></section>':'';
+  body=today+strk+quests+boss}
+ else if(tab==='rw'){
+  var rws=G.rw.slice().sort(function(a,b){return (a.cost||0)-(b.cost||0)||a.lvl-b.lvl}),rwRow=function(r){var c=r.cost||0,okL=g.L>=r.lvl,ok=okL&&(!c||g.bal>=c),gone=!c&&r.got;return '<div style="display:flex;gap:10px;align-items:center;min-height:52px;border-top:1px solid var(--line);padding:6px 0"><button data-act="gmrw" data-id="'+r.id+'" style="flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;text-align:left;'+(ok||gone?'':'opacity:.55')+'"><b style="display:block;font-size:14px">'+esc(r.t)+'</b><span class="small mute">'+(c?fmt(c)+' points'+(r.lvl>1?' · niveau '+r.lvl:'')+(r.n?' · prise '+r.n+' fois':''):'Niveau '+r.lvl+(r.got?' · obtenue':okL?' · débloquée':''))+'</span></button>'+(ok&&!gone?'<button class="btn sm primary" data-act="gmget" data-id="'+r.id+'">Réclamer</button>':'')+'</div>'};
+  var shop=rws.filter(function(r){return r.cost>0}),rk=rws.filter(function(r){return !(r.cost>0)});
+  body='<section class="card" style="display:flex;flex-direction:column;gap:8px"><div class="row" style="align-items:baseline"><h3>Mes récompenses</h3><button class="btn sm" data-act="gmrw">+ Ajouter</button></div><div class="small mute">Tu as <b>'+fmt(g.bal)+' points</b> à dépenser. Dépenser ne fait pas baisser ton niveau.</div>'+(shop.length?'<div class="eyebrow" style="margin-top:6px">Avec tes points</div>'+shop.map(rwRow).join(''):'')+(rk.length?'<div class="eyebrow" style="margin-top:10px">Avec ton niveau</div>'+rk.map(rwRow).join(''):'')+(rws.length?'':'<p class="mute" style="margin:0">Aucune récompense pour l’instant.</p>')+'</section>'}
+ else{
+  var v=g.vals,tc={f:[0,0],m:[0,0],d:[0,0],l:[0,0]};
+  var rows=BDEF.map(function(d){var nx=null,dn=0;d[1].forEach(function(b){var ok=v[b[1]]>=b[2];tc[b[0]][1]++;if(ok){dn++;tc[b[0]][0]++}else if(!nx)nx=b});
+   return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row" style="font-size:14px"><b>'+d[0]+'</b><span class="small mute">'+dn+' / '+d[1].length+'</span></div>'+(nx?'<div class="small mute">Prochain · '+BTIER.filter(function(x){return x[0]===nx[0]})[0][1]+' : '+nx[3]+' · '+fmt(Math.floor(v[nx[1]]))+' / '+fmt(nx[2])+' · +'+bonusOf(nx[0])+'</div><div class="bar"><i style="width:'+Math.min(100,v[nx[1]]/nx[2]*100)+'%;background:var(--sage)"></i></div>':'<div class="small" style="color:var(--sage-ink)">★ Tous les succès de ce domaine sont débloqués.</div>')+'</div>'}).join('');
+  var sum=BTIER.map(function(x){return x[1]+' '+tc[x[0]][0]+'/'+tc[x[0]][1]}).join(' · ');
+  body='<section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="row" style="align-items:baseline"><h3>Succès</h3><span class="small mute">+'+fmt(g.bon)+' points gagnés</span></div><div class="small mute">'+sum+'</div>'+rows+'</section>'}
+ return '<div style="display:flex;flex-direction:column;gap:14px">'+helpP()+hero+tabs+body+'</div>'}
+A.gmrw=function(e){var G=GM(),r=e.dataset.id?G.rw.filter(function(x){return x.id===e.dataset.id})[0]:null;r=r||{t:'',cost:1500,lvl:1};
+ openModal('<h2>'+(r.id?'Modifier la récompense':'Nouvelle récompense')+'</h2><form data-form="gmrw" data-id="'+(r.id||'')+'" style="display:flex;flex-direction:column;gap:12px">'+fld('gr-t','Récompense',inp('gr-t',r.t,'text','required placeholder="Un resto"'))+fld('gr-c','Prix en points (0 = récompense de rang)',inp('gr-c',r.cost||0,'number','min="0" inputmode="numeric"'))+fld('gr-l','Niveau minimum',inp('gr-l',r.lvl,'number','min="1" inputmode="numeric" required'))+'<div class="acts">'+(r.id?'<button type="button" class="btn terra" data-act="gmrwdel" data-id="'+r.id+'">Supprimer</button>':'')+'<button type="button" class="btn" data-act="close">Annuler</button><button class="btn primary" type="submit">Enregistrer</button></div></form>')};
 A.gmrwdel=function(e){var G=GM();G.rw=G.rw.filter(function(x){return x.id!==e.dataset.id});save();closeModal();render()};
-A.gmget=function(e){var G=GM(),r=G.rw.filter(function(x){return x.id===e.dataset.id})[0],g=gmAll();if(!r)return;if(r.cost>0){if(g.coins<r.cost){toast('Pas assez de pièces');return}G.spent+=r.cost;r.n=(r.n||0)+1}else r.got=true;save();render();toast('Profites-en : '+r.t)};
+A.gmget=function(e){var G=GM(),r=G.rw.filter(function(x){return x.id===e.dataset.id})[0],g=gmAll();if(!r)return;if(r.cost>0){if(g.bal<r.cost){toast('Pas assez de points');return}G.spp+=r.cost;r.n=(r.n||0)+1}else r.got=true;save();render();toast('Profites-en : '+r.t)};
 /* ----- objectifs (muscu) ----- */
 function GO(){var m=MU();if(!m.goals)m.goals=[];return m.goals}
 function goCur(g){var m=MU();if(g.kind==='lift'){var mx=0;m.sess.forEach(function(s){s.exs.forEach(function(e){if(e.n===g.ex)e.sets.forEach(function(x){if(x.done&&x.kg>mx)mx=x.kg})})});return mx>0?mx:g.start}
@@ -2264,6 +2304,11 @@ function viewPerfs(){var bw=bwNow(),f=ui.pmf||'all',MUS=['Jambes','Pectoraux','D
  return '<div style="display:flex;flex-direction:column;gap:14px">'+intro+chips+cards+'</div>'}
 A.pmus=function(e){ui.pmf=e.dataset.v;render()};
 A.help=function(){ui.inf=ui.inf===ui.tab?'':ui.tab;render()};
+A.wx=function(){var L=wxLoc(),w=wxGet(),ok=L&&w&&w.lat===L.lat&&w.lon===L.lon,i=ok?wxInfo(w.c,w.day):null;
+ openModal('<h2>Météo</h2><div id="wxbox" style="display:flex;flex-direction:column;gap:12px">'+(L?'<div><b style="font:600 22px var(--disp)">'+(ok?Math.round(w.temp)+'° · '+i[1]:'Chargement…')+'</b><div class="small mute" style="margin-top:2px">'+esc(L.n)+(ok&&w.mx!=null?' · aujourd’hui de '+Math.round(w.mn)+'° à '+Math.round(w.mx)+'°'+(w.pp!=null?' · pluie '+w.pp+' %':''):'')+'</div></div>':'<p class="mute" style="margin:0;line-height:1.5">Choisis ta ville une fois : la température s’affiche ensuite en haut de chaque page.</p>')+
+ '<form data-form="wxcity" class="qadd"><input class="input" id="wx-q" name="wx-q" placeholder="'+(L?'Changer de ville':'Ta ville')+'" aria-label="Ville" autocomplete="off"><button class="btn" type="submit">Chercher</button></form>'+(navigator.geolocation?'<button class="btn" data-act="wxgeo">Utiliser ma position</button>':'')+'<div class="acts"><button class="btn" data-act="close">Fermer</button></div></div>');if(L&&!ok)wxFetch(true)};
+A.wxgeo=function(){navigator.geolocation.getCurrentPosition(function(p){wxSet({lat:Math.round(p.coords.latitude*100)/100,lon:Math.round(p.coords.longitude*100)/100,n:'Ma position'})},function(){toast('Position refusée : tape le nom de ta ville')},{timeout:10000,maximumAge:3600e3})};
+A.nvtab=function(e){ui.nv=e.dataset.v;render()};
 A.undo=function(){var u=UNDO;UNDO=null;$('#toast').hidden=true;if(!u||S!==u.o||save.n!==u.n){toast('Annulation impossible : autre chose a changé depuis');return}
  S=JSON.parse(u.j);if(u.img){IMG=u.img;imgSave()}save();if(!$('#modal').hidden)closeModal();render();toast('Annulé')};
 function gmForm(f,g){switch(f.dataset.form){
@@ -2408,6 +2453,7 @@ document.addEventListener('submit',function(ev){
  ev.preventDefault();var f=ev.target,g=function(id){return f.elements[id].value};drClear(f);
  if(muForm(f,g)||peForm(f,g)||gmForm(f,g)){save();closeModal();render();return}
  switch(f.dataset.form){
+  case 'wxcity':{var wq=g('wx-q').trim();if(wq)wxCity(wq);return}
   case 'stock':{var id=f.dataset.id,it=id?S.stock.filter(function(s){return s.id===id})[0]:null;if(!it){it={id:uid()};S.stock.push(it)}
    it.name=g('s-name').trim();it.loc=g('s-loc');it.unit=g('s-unit');it.qty=num(g('s-qty'));it.min=num(g('s-min'));it.exp=g('s-exp');it.bought=g('s-bought');ui.stockLoc=it.loc;break}
   case 'shopprice':{var px=S.shop.filter(function(s){return s.id===f.dataset.id})[0],rv=g('h-real').trim();if(px){if(rv==='')delete px.real;else{px.real=num(rv);px.done=true;if(px.real>0&&px.nq>0&&px.nu){RP()[px.name+'|'+px.nu]={ppu:px.real/px.nq,d:todayK()};toast('Prix mémorisé : '+rpTxt(px.name+'|'+px.nu,RP()[px.name+'|'+px.nu]))}}peShop(px)}break}
@@ -2452,6 +2498,7 @@ document.addEventListener('touchcancel',function(){tch=null},{passive:true});
 window.addEventListener('hashchange',route);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&$('#modal').hidden&&S&&!typing())render();if(!document.hidden&&RUN&&!$('#runner').hidden){runWake(true);runTick()}});
 setInterval(function(){if(S&&$('#modal').hidden&&!TD.on&&!typing()&&(ui.tab==='accueil'))render()},30000);
+setInterval(function(){var e=document.getElementById('mbt');if(e){var v=hhmm(new Date());if(e.textContent!==v)e.textContent=v}},10000);
 
 S=loadLocal()||emptyState();
 route();render();runRestore();imgBoot();
