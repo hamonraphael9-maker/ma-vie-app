@@ -67,7 +67,7 @@ function emptyE(){
  var ch={};SUBJ.forEach(function(s){ch[s.id]=[]});
  ch.svt=SVTCH.map(function(c){return {id:uid(),n:c[1],sh:c[0],st:''}});
  return {v:1,at:0,set:{soir:'17:00',diner:'20:00',fin:'21:30',iv:[0,2,7,14,21],obj:15,rm:['decouverte','fiche','exos','mentale','cartes'],rmin:[30,20,25,20,20],cap:180,pomo:60,pmin:15,ret:.9,newMax:20,recomp:''},
-  ch:ch,edt:[],notes:[],ev:[],rem:[],cours:{},cards:[],meth:[],add:{},log:[],days:{},bilan:{},qual:{},goal:{},seen:{},envD:'',dist:[],cr:{},inj:{},obj:{voeux:[],proj:0,go:[],eps:[],epsN:8,epsD:'',fr:''},soir:null};
+  ch:ch,edt:[],notes:[],ev:[],rem:[],cours:{},cards:[],meth:[],add:{},log:[],days:{},bilan:{},qual:{},goal:{},seen:{},envD:'',dist:[],cr:{},inj:{},pg:{},obj:{voeux:[],proj:0,go:[],eps:[],epsN:8,epsD:'',fr:''},soir:null};
 }
 var E=null,IMG={};
 function loadE(){try{var o=JSON.parse(localStorage.getItem(LSE)||'null');if(o&&o.v===1)return fixE(o)}catch(e){}return emptyE()}
@@ -135,7 +135,7 @@ function ghOpen(path,type){
  var w=window.open('','_blank');
  ghReq('GET',path,null,true).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){var u=URL.createObjectURL(new Blob([b],{type:type}));if(w)w.location=u;else location.href=u}).catch(function(){if(w)w.close();toast('Document introuvable')});
 }
-document.addEventListener('visibilitychange',function(){if(!gh)return;if(document.hidden){if(ghDirty)ghPush(false)}else if(!ghDirty)ghPull(false)});
+document.addEventListener('visibilitychange',function(){if(!gh)return;if(document.hidden){if(ghDirty)ghPush(false)}else if(!ghDirty)ghPull(false).then(pgSync)});
 window.addEventListener('online',function(){if(ghDirty)ghSoon()});
 
 /* ---------- accès ---------- */
@@ -161,7 +161,7 @@ function addCourse(s,chId,d){
 }
 function remsFor(d,withDone){var t=todayK();return E.rem.filter(function(r){if(r.done)return withDone&&r.done===d;return r.d===d||(d===t&&r.d<t)})}
 /* maîtrise d'un chapitre : chaque rappel noté la fait monter */
-function mastery(s,ch){var m=0;E.rem.forEach(function(r){if(r.s===s&&r.ch===ch&&r.done&&r.sc)m+=(KW[r.k]||10)*r.sc/5});E.log.forEach(function(x){if(x.s===s&&x.ch===ch&&x.kind==='ev'&&x.sc)m+=8*x.sc/5});var cs=E.cards.filter(function(c){return c.s===s&&c.ch===ch&&c.reps});if(cs.length){var ok=cs.filter(function(c){return !c.lapses||c.reps>c.lapses*2}).length;m+=10*ok/cs.length}return Math.min(100,Math.round(m))}
+function mastery(s,ch){var m=0;E.rem.forEach(function(r){if(r.s===s&&r.ch===ch&&r.done&&r.sc)m+=(KW[r.k]||10)*r.sc/5});E.log.forEach(function(x){if(x.s===s&&x.ch===ch&&x.kind==='ev'&&x.sc)m+=8*x.sc/5});var pp=pageOf(s,ch);if(pp){var q=pgPts(pp);if(q[1])m+=10*q[0]/q[1]}var cs=E.cards.filter(function(c){return c.s===s&&c.ch===ch&&c.reps});if(cs.length){var ok=cs.filter(function(c){return !c.lapses||c.reps>c.lapses*2}).length;m+=10*ok/cs.length}return Math.min(100,Math.round(m))}
 function stAuto(s,ch,clr){var c=chOf(s,ch);if(!c||c.stm)return;var M=mastery(s,ch);if(M>=80)c.st='ok';else if(c.st==='ok'||(c.st==='revoir'&&clr)||!c.st)c.st='cours'}
 function C0(s,ch){var C=E.cours[s+'|'+ch];return C&&C.dates&&C.dates.length}
 function rateRem(r,sc){
@@ -281,3 +281,58 @@ function celebrate(o){
  var end=function(){if(d.parentNode)d.remove()};d.addEventListener('click',end);document.body.appendChild(d);setTimeout(end,5000);
  try{if(navigator.vibrate)navigator.vibrate([40])}catch(e){}
 }
+
+/* ---------- pages de révision (cours au propre, éval, cartes, erreurs) ----------
+   Écrites par Claude dans le dépôt de données : data/pages/index.json + data/pages/<id>.json.
+   L'appli les lit, range chaque page dans son chapitre (créé s'il manque), met le cours dans « Mon cours »
+   et les cartes dans le paquet du chapitre. */
+var LSP='ecole-pg-v1',PG={idx:[],p:{}};
+try{PG=JSON.parse(localStorage.getItem(LSP)||'null')||PG}catch(e){}
+function pgSave(){try{localStorage.setItem(LSP,JSON.stringify(PG))}catch(e){}}
+var nrm=function(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()};
+function hsh(s){s=String(s||'');var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h}
+function pgSync(){
+ if(!gh)return Promise.resolve();
+ return ghReq('GET','data/pages/index.json',null,true).then(function(r){if(!r.ok)return null;return r.json()}).then(function(ix){
+  if(!ix||!ix.pages)return;PG.idx=ix.pages;
+  var need=ix.pages.filter(function(e){return !PG.p[e.id]||PG.p[e.id].maj!==e.maj});
+  return Promise.all(need.map(function(e){return ghReq('GET','data/pages/'+e.id+'.json',null,true).then(function(r){return r.ok?r.json():null}).then(function(p){if(p&&p.id===e.id)PG.p[e.id]=p}).catch(function(){})}))
+   .then(function(){pgSave();if(pgApply())save();render()});
+ }).catch(function(){});
+}
+/* le chapitre d'une page : par son id, sinon par son nom court ou son titre, sinon créé */
+function pgChap(p){
+ var L=E.ch[p.s]||(E.ch[p.s]=[]),w=(E.pg[p.id]||{}).ch,c=w&&L.filter(function(x){return x.id===w})[0];
+ if(c)return c;
+ var sh=nrm(p.ch.sh),n=nrm(p.ch.n);
+ c=L.filter(function(x){return (sh&&nrm(x.sh)===sh)||(n&&nrm(x.n)===n)})[0];
+ if(!c){c={id:uid(),n:p.ch.n,sh:p.ch.sh||'',st:''};L.push(c)}
+ return c;
+}
+/* cours de la page → html du cahier (éditable, cherchable, lexique) */
+function pgHtml(p){
+ return (p.cours||[]).map(function(x){
+  if(x.k)return '<p class="kick">'+esc(x.k)+(x.t?' · '+esc(x.t):'')+'</p>'+(x.p?'<blockquote>'+x.p+'</blockquote>':'');
+  return '<h3>'+esc(x.t)+'</h3>'+(x.r?'<p class="rs">'+esc(x.r)+'</p>':'')+(x.html||'');
+ }).join('');
+}
+function pgApply(){
+ var ch=false,t=todayK();
+ Object.keys(PG.p).forEach(function(id){
+  var p=PG.p[id];if(!p||!SUBJ.some(function(S){return S.id===p.s}))return;
+  var c=pgChap(p),G=E.pg[id]||(E.pg[id]={ck:{},cards:[]});
+  if(G.ch!==c.id){G.ch=c.id;ch=true}
+  if(G.maj===p.maj)return;
+  var k=p.s+'|'+c.id,C=E.cours[k]||(E.cours[k]={html:'',fiche:[],docs:[]}),nh=pgHtml(p);
+  if(!C.html||hsh(C.html)===C.pgh){C.html=nh;C.pgh=hsh(nh);C.mod=Date.now();delete C.pgNew}else C.pgNew=p.maj;
+  (p.cartes||[]).forEach(function(x){var pid=id+':'+x.id;if(G.cards.indexOf(pid)>=0)return;G.cards.push(pid);
+   E.cards.push({id:uid(),pid:pid,s:p.s,ch:c.id,ty:'q',q:x.q,a:x.a,due:t,reps:0})});
+  G.maj=p.maj;ch=true;
+ });
+ /* raccourcis pour Ascend : une tâche école qui cite le chapitre ouvre la page */
+ try{localStorage.setItem('ecole-links-v1',JSON.stringify(Object.keys(PG.p).filter(function(id){return E.pg[id]&&E.pg[id].ch}).map(function(id){var p=PG.p[id];return {k:p.keys||[],h:'ecole/#page/'+p.s+'/'+E.pg[id].ch,t:p.titre}})))}catch(e){}
+ return ch;
+}
+function pageOf(s,ch){var id=Object.keys(E.pg||{}).filter(function(i){return E.pg[i].ch===ch&&PG.p[i]&&PG.p[i].s===s})[0];return id?PG.p[id]:null}
+/* points clés de la page : cochés / total */
+function pgPts(p){var G=E.pg[p.id]||{ck:{}},n=0,d=0;(p.eval||[]).forEach(function(se){se.q.forEach(function(q){var t=q.ck.filter(function(x){return !x.g}).length;n+=t;d+=Math.min(t,(G.ck[q.id]||[]).length)})});return [d,n]}
