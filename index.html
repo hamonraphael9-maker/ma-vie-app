@@ -729,7 +729,7 @@ function ghConnect(){
 function ghUI(){
  var s='<div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px"><h3>Sauvegarde automatique (GitHub)</h3>';
  if(gh){
-  s+='<p class="small mute" style="margin:0">Connecté à ton dépôt privé de données. Chaque modification est enregistrée avec son historique, sans limite de durée. '+(ghMsg?'<b>'+esc(ghMsg)+'</b>':'')+(ghDirty?' (modifications en attente)':'')+'</p><div class="acts"><button class="btn primary" data-act="ghsync">Sauvegarder maintenant</button><button class="btn soft" data-act="ghpull">Récupérer depuis GitHub</button><button class="btn" data-act="ghoff">Déconnecter</button></div>';
+  s+='<p class="small mute" style="margin:0">Connecté à ton dépôt privé de données. Chaque modification est enregistrée avec son historique, sans limite de durée. '+(ghMsg?'<b>'+esc(ghMsg)+'</b>':'')+(ghDirty?' (modifications en attente)':'')+'</p><div class="acts"><button class="btn primary" data-act="ghsync">Sauvegarder maintenant</button><button class="btn soft" data-act="ghpull">Récupérer depuis GitHub</button><button class="btn" data-act="ghoff">Déconnecter</button></div><button class="btn soft" data-act="ghcopy">Copier le jeton pour l’appli école</button>';
  }else{
   s+='<p class="small mute" style="margin:0">Colle ton jeton GitHub (une seule fois) pour activer la sauvegarde automatique et récupérer tes données.</p><input class="input" id="ghtok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" aria-label="Jeton GitHub"><div class="acts"><button class="btn primary" data-act="ghconnect">Connecter</button></div>';
  }
@@ -1977,6 +1977,7 @@ var A={
  editbatch:function(){openBatch()},
  batchstock:function(){var b=S.batch,t=todayK();b.items.forEach(function(i){var rr=S.recipes.filter(function(r){return i.name.indexOf(r.name)===0}).sort(function(a,c){return c.name.length-a.name.length})[0],np=(i.frigo||0)+(i.congelo||0);if(rr&&np)rr.ing.forEach(function(g){var st=stockFind(g.n,g.u);if(st)st.qty=Math.max(0,Math.round((st.qty-g.q*np)*100)/100)});if(i.frigo)S.stock.push({id:uid(),name:i.name+' (batch)',loc:'Frigo',qty:i.frigo,unit:'portions',bought:b.date,exp:addD(b.date,3),min:0});if(i.congelo)S.stock.push({id:uid(),name:i.name+' (batch)',loc:'Congélo',qty:i.congelo,unit:'portions',bought:b.date,exp:key(new Date(parse(b.date).getFullYear(),parse(b.date).getMonth()+3,parse(b.date).getDate())),min:0})});b.stocked=true;save();render();toast('Portions ajoutées au stock')},
  ghconnect:function(){ghConnect()},
+ ghcopy:function(){if(!gh)return;var t=gh.token,ok=function(){toast('Jeton copié : colle-le dans l’appli école, Réglages')};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,function(){prompt('Copie ce jeton',t)});else prompt('Copie ce jeton',t)},
  ghsync:function(){ghPush(true)},
  ghpull:function(){ghPull(true)},
  ghoff:function(){gh=null;try{localStorage.removeItem(GHK)}catch(e){}openSettings();toast('Déconnecté de GitHub')},
