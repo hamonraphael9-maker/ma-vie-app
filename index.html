@@ -679,7 +679,8 @@ function ibWb(it){var k=0;if(!Array.isArray(S.wb))S.wb=[];
 /* Enchaînement envoyé par la boîte de réception : on garde l’identifiant (donc la photo) d’un exercice déjà présent sous le même nom. */
 function ibSeq(a,prev){var by={};(prev||[]).forEach(function(x){by[ibN(x.n)]=x.id});return a.filter(function(x){return x&&x.n}).slice(0,30).map(function(x){var n=String(x.n).slice(0,60),s=+x.s;return {id:by[ibN(n)]||uid(),n:n,s:[15,20,30,45,60,90,120].indexOf(s)>=0?s:30,two:x.two?1:0}}).map(function(o){if(!o.two)delete o.two;return o})}
 function inboxApply(o){
- if(!o||(o.v!==1&&o.v!==2&&o.v!==3)||!Array.isArray(o.items)||!S)return 0;if(!S.inj)S.inj={};var n=0;
+ /* v4 (v87) : enchaînements d’étapes ; les versions plus anciennes ignorent le fichier plutôt que de l’appliquer à moitié. */
+ if(!o||[1,2,3,4].indexOf(o.v)<0||!Array.isArray(o.items)||!S)return 0;if(!S.inj)S.inj={};var n=0;
  o.items.slice(0,60).forEach(function(it){
   if(!it||typeof it.id!=='string'||!it.id)return;
   var nw=0;if((it.wb||it.vacw)&&!S.inj['wb-'+it.id]){try{nw=ibWb(it)}catch(e){}S.inj['wb-'+it.id]=1}
