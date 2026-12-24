@@ -439,6 +439,7 @@ body{padding-top:calc(12px + env(safe-area-inset-top,0px))}
 <div class="shell" id="app"></div>
 <div id="modal" hidden></div><div id="runner" hidden></div>
 <div id="toast" hidden></div>
+<script src="sync.js"></script>
 <script>
 (function(){
 'use strict';
@@ -588,10 +589,9 @@ function adopt(o){S=o;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}r
 /* ---------- sauvegarde GitHub (dépôt privé de données) ---------- */
 var GHK='mv-gh-v1',gh=null,ghT=null,ghBusy=false,ghSha={},ghLast={},ghDirty=false;
 try{gh=JSON.parse(localStorage.getItem(GHK)||'null')}catch(e){gh=null}
-function virgin(){return !S||(!(S.recipes||[]).length&&!Object.keys(S.log||{}).length)}
-function ghReq(method,path,body,raw){
+function ghReq(method,path,body,raw,hd){
  var ac=window.AbortController?new AbortController():null,tm=ac?setTimeout(function(){ac.abort()},method==='GET'?20000:60000):0;
- return fetch('https://api.github.com/repos/'+gh.owner+'/'+gh.repo+'/contents/'+path+(method==='GET'?'?t='+Date.now():''),{method:method,cache:'no-store',signal:ac?ac.signal:undefined,headers:{Authorization:'Bearer '+gh.token,Accept:raw===2?'application/vnd.github.object+json':raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:body?JSON.stringify(body):undefined})
+ return fetch('https://api.github.com/repos/'+gh.owner+'/'+gh.repo+'/contents/'+path+(method==='GET'?'?t='+Date.now():''),{method:method,cache:'no-store',signal:ac?ac.signal:undefined,headers:Object.assign({Authorization:'Bearer '+gh.token,Accept:raw===2?'application/vnd.github.object+json':raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},hd||{}),body:body?JSON.stringify(body):undefined})
   .then(function(r){clearTimeout(tm);return r},function(e){clearTimeout(tm);throw (e&&e.name==='AbortError')?new Error('pas de réponse'):e})
 }
 function b64(s){var u=new TextEncoder().encode(s),r='';for(var i=0;i<u.length;i+=8192)r+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(r)}
@@ -617,37 +617,32 @@ function ghOk(){ghAuthKo=false;try{localStorage.setItem(GOK,String(Date.now()))}
 function ghKo(e){ghAuthKo=/\b40[13]\b/.test(e&&e.message||'')}
 function syncWarn(){if(!gh||syncState!=='err')return '';var t=0;try{t=+localStorage.getItem(GOK)||0}catch(e){}if(!t){ghOk();return ''}if(Date.now()-t<36*3600e3)return '';
  return '<section class="card" style="border:2px solid var(--terra);display:flex;flex-direction:column;gap:8px"><h3>Sauvegarde en panne</h3><p class="small mute" style="margin:0">Tes données ne sont plus sauvegardées sur GitHub depuis '+new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}).format(new Date(t))+'. '+(ghAuthKo?'Ton jeton GitHub a sans doute expiré : crée un nouveau jeton, puis colle-le dans Réglages.':'Ouvre Réglages et touche « Sauvegarder maintenant ».')+'</p><div class="acts"><button class="btn primary" data-act="settings">Ouvrir Réglages</button></div></section>'}
-function ghPush(manual){
+/* envoi et réception passent par sync.js : on compare à la dernière version commune et on fusionne si l'iPhone et l'iPad ont changé tous les deux */
+var SM={},ghAgain=null;
+function syCfg(){return {path:'data/state.json',bk:'asc-base-v1',mem:SM,req:ghReq,b64:b64,get:function(){return S},adopt:function(t){adopt(JSON.parse(t))},busy:syBusy,empty:function(o){return !Object.keys(o.log||{}).length}}}
+function syImg(){return {path:'data/img.json',bk:'asc-base-img',req:ghReq,b64:b64,get:function(){return IMG},adopt:function(o){IMG=o;imgSave();if(!syBusy())render()}}}
+function syBusy(){return !$('#modal').hidden||typing()||TD.on||DR.on||PG.on||!!PG.src||!!ui.wkpanel||!!(RUN&&!$('#runner').hidden)}
+function ghRun(o){
  if(!gh||!S)return Promise.resolve();
- if(virgin()){if(manual)toast('Rien à sauvegarder pour l’instant');return Promise.resolve()}
- if(ghBusy)return Promise.resolve();
+ if(ghBusy){ghAgain=Object.assign({},ghAgain||{},o);return ghRun.p||Promise.resolve()}
  ghBusy=true;clearTimeout(ghT);
- var d=new Date(),ym=key(d).slice(0,7),prev=key(new Date(d.getFullYear(),d.getMonth()-1,1)).slice(0,7);
- var stamp=key(d)+' '+hhmm(d);
- var p=ghPut('data/state.json',JSON.stringify(S),'Sauvegarde '+stamp)
-  .then(function(){return ghPut('data/archive/'+ym+'.json',JSON.stringify(monthPart(ym)),'Archive '+ym)})
-  .then(function(){if(d.getDate()<=3)return ghPut('data/archive/'+prev+'.json',JSON.stringify(monthPart(prev)),'Archive '+prev)})
-  .then(function(){if(Object.keys(IMG).length)return ghPut('data/img.json',JSON.stringify(IMG),'Photos')})
-  .then(function(){ghDirty=false;ghOk();ghStatus('Sauvegardé à '+hhmm(new Date()),true);if(manual){toast('Sauvegardé sur GitHub');if(!$('#modal').hidden)openSettings()}})
-  .catch(function(e){ghKo(e);ghStatus('Échec de la sauvegarde ('+(e&&e.message||'réseau')+')',false);if(manual)toast('Échec de la sauvegarde');ghSoon()});
- return p.then(function(){ghBusy=false},function(){ghBusy=false});
+ var d=new Date(),ym=key(d).slice(0,7),prev=key(new Date(d.getFullYear(),d.getMonth()-1,1)).slice(0,7),res='';
+ o.msg='Sauvegarde '+key(d)+' '+hhmm(d);
+ ghRun.p=SYNC.state(syCfg(),o).then(function(r){res=r;
+   if(r!=='envoye'&&r!=='fusion')return;
+   return ghPut('data/archive/'+ym+'.json',JSON.stringify(monthPart(ym)),'Archive '+ym).then(function(){if(d.getDate()<=3)return ghPut('data/archive/'+prev+'.json',JSON.stringify(monthPart(prev)),'Archive '+prev)})})
+  .then(function(){if(res!=='attente'&&res!=='vide')return SYNC.photos(syImg(),{pull:o.first||res==='recu'||res==='fusion',msg:'Photos'})})
+  .then(function(){
+   ghDirty=res==='attente'||(res!=='vide'&&!!SM.base&&S.at!==JSON.parse(SM.base).at);
+   ghOk();ghStatus(res==='vide'?'Dépôt vide':res==='envoye'||res==='fusion'?'Sauvegardé à '+hhmm(new Date()):res==='recu'?'Données récupérées':'À jour',true);
+   if(ghDirty)ghSoon();
+   if(o.manual){toast(res==='recu'||res==='fusion'?'Données récupérées depuis GitHub':res==='envoye'?'Sauvegardé sur GitHub':res==='vide'?'Rien à sauvegarder pour l’instant':'Déjà à jour');if(!$('#modal').hidden)openSettings()}
+  }).catch(function(e){ghKo(e);ghStatus('Échec de la sauvegarde ('+(e&&e.message||'réseau')+')',false);if(o.manual)toast('Échec de la sauvegarde');if(ghDirty)ghSoon()})
+  .then(function(){ghBusy=false;var a=ghAgain;ghAgain=null;if(a)return ghRun(a)});
+ return ghRun.p;
 }
-function ghPull(manual){
- if(!gh||!S)return Promise.resolve();
- return ghReq('GET','data/state.json',null,true).then(function(r){
-  if(r.status===404){ghStatus('Dépôt vide',true);if(!virgin())ghSoon();return}
-  if(!r.ok)throw new Error('get '+r.status);
-  return r.text().then(function(t){
-   var o=JSON.parse(t);if(!o||o.v!==1)throw new Error('format');
-   ghLast['data/state.json']=t;
-   if(virgin()||(o.at||0)>(S.at||0)){
-    if(!$('#modal').hidden&&!manual)return;
-    adopt(o);ghOk();ghStatus('Données récupérées',true);toast('Données récupérées depuis GitHub');
-    return ghReq('GET','data/img.json',null,true).then(function(ri){if(ri.ok)return ri.json().then(function(im){IMG=im||{};imgSave();render()})}).catch(function(){});
-   }else{ghOk();ghStatus('À jour',true);if((S.at||0)>(o.at||0))ghSoon();else if(manual)toast('Déjà à jour')}
-  })
- }).then(ecPull).then(inboxPull).catch(function(e){ghKo(e);ghStatus('Échec ('+(e&&e.message||'réseau')+')',false);if(manual)toast('Impossible de joindre GitHub')});
-}
+function ghPush(manual){return ghRun({manual:!!manual})}
+function ghPull(manual,first){if(!gh||!S)return Promise.resolve();return ghRun({pull:true,manual:!!manual,first:!!first}).then(function(){if(syncState!=='err')return Promise.resolve(ecPull()).then(inboxPull)})}
 /* appli école : elle garde ses données dans data/ecole.json ; Ascend récupère seulement le plan du soir */
 var ECK='ecole-v1';
 function ecDayRec(d){var r=null;try{r=localStorage.getItem(ECK)}catch(e){}if(r!==ecDayRec.r){ecDayRec.r=r;try{ecDayRec.o=JSON.parse(r||'null')}catch(e){ecDayRec.o=null}}var o=ecDayRec.o;return o&&o.days&&o.days[d]||null}
@@ -733,13 +728,13 @@ function ghConnect(){
   if(r.status===401||r.status===403){gh=null;toast('Jeton refusé : vérifie ses droits');return}
   if(r.status!==200&&r.status!==404){gh=null;toast('Dépôt introuvable');return}
   try{localStorage.setItem(GHK,JSON.stringify(gh))}catch(e){}
-  ghPull(true).then(function(){if(!$('#modal').hidden)openSettings();else render()});
+  ghPull(true,true).then(function(){if(!$('#modal').hidden)openSettings();else render()});
  }).catch(function(){gh=null;toast('Pas de connexion')});
 }
 function ghUI(){
  var s='<div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px"><h3>Sauvegarde automatique (GitHub)</h3>';
  if(gh){
-  s+='<p class="small mute" style="margin:0">Connecté à ton dépôt privé de données. Chaque modification est enregistrée avec son historique, sans limite de durée. '+(ghMsg?'<b>'+esc(ghMsg)+'</b>':'')+(ghDirty?' (modifications en attente)':'')+'</p><div class="acts"><button class="btn primary" data-act="ghsync">Sauvegarder maintenant</button><button class="btn soft" data-act="ghpull">Récupérer depuis GitHub</button><button class="btn" data-act="ghoff">Déconnecter</button></div>';
+  s+='<p class="small mute" style="margin:0">Connecté à ton dépôt privé de données. Chaque modification est enregistrée avec son historique, sans limite de durée. '+(ghMsg?'<b>'+esc(ghMsg)+'</b>':'')+(ghDirty?' (modifications en attente)':'')+'</p><div class="acts"><button class="btn primary" data-act="ghsync">Sauvegarder maintenant</button><button class="btn soft" data-act="ghpull">Récupérer depuis GitHub</button><button class="btn" data-act="ghoff">Déconnecter</button></div><button class="btn soft" data-act="ghcopy">Copier le jeton pour l’appli école</button>';
  }else{
   s+='<p class="small mute" style="margin:0">Colle ton jeton GitHub (une seule fois) pour activer la sauvegarde automatique et récupérer tes données.</p><input class="input" id="ghtok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" aria-label="Jeton GitHub"><div class="acts"><button class="btn primary" data-act="ghconnect">Connecter</button></div>';
  }
@@ -754,8 +749,10 @@ function connect(){
 }
 document.addEventListener('visibilitychange',function(){
  if(!gh)return;
- if(document.hidden){if(ghDirty)ghPush(false)}else if(!ghDirty)ghPull(false);
+ if(document.hidden){if(ghDirty)ghPush(false)}else ghPull(false);
 });
+/* appli laissée ouverte (iPad sur le bureau) : on regarde chaque minute si l'autre appareil a changé quelque chose */
+setInterval(function(){if(gh&&!document.hidden&&!syBusy())ghPull(false)},60000);
 window.addEventListener('online',function(){if(ghDirty)ghSoon()});
 
 /* ---------- calculs ---------- */
@@ -1834,7 +1831,7 @@ function closeModal(){var m=$('#modal');m.hidden=true;m.innerHTML=''}
 var FXI={tro:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',med:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="15" r="6"/><path d="M8.5 3 12 10l3.5-7M12 12.4l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/></svg>',fl:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>'};
 function fxEnter(){try{var m=document.querySelector('main.enter');if(!m)return;var i=0;[].forEach.call(m.querySelectorAll(':scope>div>*:not(.grid):not(.stats-grid),.grid>*,.stats-grid>*'),function(e){e.style.setProperty('--i',Math.min(i++,9))});[].forEach.call(m.querySelectorAll('.heat'),function(h){[].forEach.call(h.children,function(c,k){c.style.setProperty('--j',Math.min(k,40))})});
  if(fxMode()==='full')[].forEach.call(m.querySelectorAll('.kpi b,[data-cu]'),function(b){if(b.childNodes.length!==1||b.firstChild.nodeType!==3)return;var tx=b.textContent.trim();if(!/^\d{1,5}$/.test(tx))return;var n=+tx,t0=performance.now();if(n<2)return;(function st(t){var k=Math.min(1,(t-t0)/700);b.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(st);else b.textContent=tx})(t0)})}catch(e){}}
-var APPV='87';function fxSys(){try{return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)}catch(e){return false}}
+var APPV='88';function fxSys(){try{return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)}catch(e){return false}}
 function fxMode(){var m=(S&&S.set&&S.set.fx)||'full';if(m==='force')return 'full';try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return 'none'}catch(e){}return m}
 var fxQ=[],fxOn=false;
 function fxPush(o){if(fxMode()==='none'){if(o.toast)toast(o.toast);return}fxQ.push(o);if(!fxOn)fxNext()}
@@ -2024,6 +2021,7 @@ var A={
  editbatch:function(){openBatch()},
  batchstock:function(){var b=S.batch,t=todayK();b.items.forEach(function(i){var rr=S.recipes.filter(function(r){return i.name.indexOf(r.name)===0}).sort(function(a,c){return c.name.length-a.name.length})[0],np=(i.frigo||0)+(i.congelo||0);if(rr&&np)rr.ing.forEach(function(g){var st=stockFind(g.n,g.u);if(st)st.qty=Math.max(0,Math.round((st.qty-g.q*np)*100)/100)});if(i.frigo)S.stock.push({id:uid(),name:i.name+' (batch)',loc:'Frigo',qty:i.frigo,unit:'portions',bought:b.date,exp:addD(b.date,3),min:0});if(i.congelo)S.stock.push({id:uid(),name:i.name+' (batch)',loc:'Congélo',qty:i.congelo,unit:'portions',bought:b.date,exp:key(new Date(parse(b.date).getFullYear(),parse(b.date).getMonth()+3,parse(b.date).getDate())),min:0})});b.stocked=true;save();render();toast('Portions ajoutées au stock')},
  ghconnect:function(){ghConnect()},
+ ghcopy:function(){if(!gh)return;var t=gh.token,ok=function(){toast('Jeton copié : colle-le dans l’appli école, Réglages')};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,function(){prompt('Copie ce jeton',t)});else prompt('Copie ce jeton',t)},
  ghsync:function(){ghPush(true)},
  ghpull:function(){ghPull(true)},
  ghoff:function(){gh=null;try{localStorage.removeItem(GHK)}catch(e){}openSettings();toast('Déconnecté de GitHub')},

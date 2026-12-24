@@ -89,8 +89,8 @@ function fxMode(){var a=ascend(),m=(a&&a.set&&a.set.fx)||'full';if(m==='force')r
 /* ---------- sauvegarde GitHub (même jeton et même dépôt qu'Ascend) ---------- */
 var gh=null,ghT=null,ghBusy=false,ghSha={},ghDirty=false,IMGD=false,syncState='ok',ghMsg='';
 try{gh=JSON.parse(localStorage.getItem(GHK)||'null')}catch(e){gh=null}
-function ghReq(method,path,body,raw){
- return fetch('https://api.github.com/repos/'+gh.owner+'/'+gh.repo+'/contents/'+path+(method==='GET'?'?t='+Date.now():''),{method:method,cache:'no-store',headers:{Authorization:'Bearer '+gh.token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:body?JSON.stringify(body):undefined})
+function ghReq(method,path,body,raw,hd){
+ return fetch('https://api.github.com/repos/'+gh.owner+'/'+gh.repo+'/contents/'+path+(method==='GET'?'?t='+Date.now():''),{method:method,cache:'no-store',headers:Object.assign({Authorization:'Bearer '+gh.token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},hd||{}),body:body?JSON.stringify(body):undefined})
 }
 function b64(s){var u=typeof s==='string'?new TextEncoder().encode(s):s,r='';for(var i=0;i<u.length;i+=8192)r+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(r)}
 function ghPut(path,data,msg,retry){
@@ -106,28 +106,27 @@ function ghPut(path,data,msg,retry){
 }
 function ghSoon(){if(!gh)return;ghDirty=true;syncDot();clearTimeout(ghT);ghT=setTimeout(function(){ghPush(false)},20000)}
 function syncDot(){var e=document.getElementById('sdot');if(!e)return;if(!gh){e.hidden=true;return}e.hidden=false;e.className='sdot '+(syncState==='err'?'err':ghDirty?'wait':'ok')}
-function ghPush(manual){
- if(!gh||ghBusy||!E.at)return Promise.resolve();
- ghBusy=true;clearTimeout(ghT);var st=todayK()+' '+thm(new Date().getHours()*60+new Date().getMinutes());
- return ghPut('data/ecole.json',JSON.stringify(E),'École '+st).then(function(){if(IMGD)return ghPut('data/ecole-img.json',JSON.stringify(IMG),'École photos').then(function(){IMGD=false})})
-  .then(function(){ghDirty=false;syncState='ok';ghMsg='Sauvegardé';syncDot();if(manual)toast('Sauvegardé sur GitHub')})
-  .catch(function(e){syncState='err';ghMsg='Échec ('+(e&&e.message||'réseau')+')';syncDot();if(manual)toast('Échec de la sauvegarde')})
-  .then(function(){ghBusy=false});
-}
-function ghPull(manual){
+/* même synchronisation qu'Ascend (../sync.js) : fusion si l'iPhone et l'iPad ont changé tous les deux */
+var SM={},ghAgain=null;
+/* encore rien de personnel : seulement les chapitres de base et les pages envoyées par Claude */
+function ePris(o){return !(o.notes||[]).length&&!(o.ev||[]).length&&!(o.rem||[]).length&&!(o.log||[]).length&&(o.edt||[]).length<=2&&!(o.cards||[]).some(function(c){return !c.pid||c.reps})&&!Object.keys(o.cours||{}).some(function(k){var c=o.cours[k];return c.html&&(!c.pgh||hsh(c.html)!==c.pgh)})&&!Object.keys(o.pg||{}).some(function(k){return Object.keys(o.pg[k].ck||{}).length})}
+function syBusy(){var a=document.activeElement;return !$('#modal').hidden||!!$('#ed')||!!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
+function eStore(){try{localStorage.setItem(LSE,JSON.stringify(E))}catch(e){}}
+function syCfg(){return {path:'data/ecole.json',bk:'ecole-base-v1',mem:SM,req:ghReq,b64:b64,get:function(){return E},adopt:function(t){E=fixE(JSON.parse(t));eStore();rer()},busy:syBusy,empty:ePris}}
+function syImg(){return {path:'data/ecole-img.json',bk:'ecole-base-img',req:ghReq,b64:b64,get:function(){return IMG},adopt:function(o){IMG=o;try{localStorage.setItem(LSI,JSON.stringify(IMG))}catch(e){}if(!syBusy())render()}}}
+function ghRun(o){
  if(!gh)return Promise.resolve();
- return ghReq('GET','data/ecole.json',null,true).then(function(r){
-  if(r.status===404){if(E.at)ghSoon();return}
-  if(!r.ok)throw new Error('get '+r.status);
-  return r.json().then(function(o){
-   if(!o||o.v!==1)return;
-   if((o.at||0)>(E.at||0)){E=fixE(o);try{localStorage.setItem(LSE,JSON.stringify(E))}catch(e){}
-    return ghReq('GET','data/ecole-img.json',null,true).then(function(ri){if(ri.ok)return ri.json().then(function(im){IMG=im||{};try{localStorage.setItem(LSI,JSON.stringify(IMG))}catch(e){}})}).catch(function(){}).then(function(){render();if(manual)toast('Données récupérées')})}
-   else if((E.at||0)>(o.at||0))ghSoon();else if(manual)toast('Déjà à jour');
-   syncState='ok';syncDot();
-  })
- }).catch(function(){syncState='err';syncDot();if(manual)toast('Impossible de joindre GitHub')});
+ if(ghBusy){ghAgain=Object.assign({},ghAgain||{},o);return ghRun.p||Promise.resolve()}
+ ghBusy=true;clearTimeout(ghT);var res='';o.msg='École '+todayK()+' '+thm(new Date().getHours()*60+new Date().getMinutes());
+ ghRun.p=SYNC.state(syCfg(),o).then(function(r){res=r;if(r!=='attente'&&r!=='vide')return SYNC.photos(syImg(),{pull:o.first||r==='recu'||r==='fusion',msg:'École photos'})})
+  .then(function(){IMGD=false;ghDirty=res==='attente'||(res!=='vide'&&!!SM.base&&E.at!==JSON.parse(SM.base).at);syncState='ok';ghMsg=res==='envoye'||res==='fusion'?'Sauvegardé':'À jour';syncDot();if(ghDirty)ghSoon();
+   if(o.manual)toast(res==='recu'||res==='fusion'?'Données récupérées':res==='envoye'?'Sauvegardé sur GitHub':'Déjà à jour')})
+  .catch(function(e){syncState='err';ghMsg='Échec ('+(e&&e.message||'réseau')+')';syncDot();if(o.manual)toast('Échec de la sauvegarde');if(ghDirty)ghSoon()})
+  .then(function(){ghBusy=false;var a=ghAgain;ghAgain=null;if(a)return ghRun(a)});
+ return ghRun.p;
 }
+function ghPush(manual){return ghRun({manual:!!manual})}
+function ghPull(manual,first){return ghRun({pull:true,manual:!!manual,first:!!first})}
 /* documents (PDF, photos) : un fichier par document dans le dépôt de données */
 function ghFile(id,ext,bytes){return ghPut('data/ecole/docs/'+id+'.'+ext,bytes,'École document')}
 function ghOpen(path,type){
@@ -135,7 +134,8 @@ function ghOpen(path,type){
  var w=window.open('','_blank');
  ghReq('GET',path,null,true).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){var u=URL.createObjectURL(new Blob([b],{type:type}));if(w)w.location=u;else location.href=u}).catch(function(){if(w)w.close();toast('Document introuvable')});
 }
-document.addEventListener('visibilitychange',function(){if(!gh)return;if(document.hidden){if(ghDirty)ghPush(false)}else if(!ghDirty)ghPull(false).then(pgSync)});
+document.addEventListener('visibilitychange',function(){if(!gh)return;if(document.hidden){if(ghDirty)ghPush(false)}else ghPull(false).then(pgSync)});
+setInterval(function(){if(gh&&!document.hidden&&!syBusy())ghPull(false)},60000);
 window.addEventListener('online',function(){if(ghDirty)ghSoon()});
 
 /* ---------- accès ---------- */
