@@ -80,7 +80,7 @@ function dayItems(d){
 function vSemaine(){
  var t=todayK(),r=R();if(r[1]){ui.sel=r[1];ui.wk=mondayOf(r[1]);if(r[2])ui.dt=r[2];history.replaceState(null,'','#semaine')}
  ui.sel=ui.sel||t;ui.wk=ui.wk||mondayOf(t);
- var h=hdr('Agenda','Devoirs, évals et rappels','<a class="iconbtn acc" href="#ajout" aria-label="Ajouter un devoir ou une évaluation">'+ico('plus')+'</a>');
+ var h=hdr('Agenda','Devoirs, évals et rappels','<a class="iconbtn acc" href="#ajout" aria-label="Ajouter un devoir ou une évaluation">'+ico('plus')+'</a>')+COL;
  var mo=ui.mo||t.slice(0,7)+'-01',cal;
  if(ui.view==='sem'){
   var days=[0,1,2,3,4,5,6].map(function(i){return addD(ui.wk,i)});
