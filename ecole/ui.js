@@ -20,7 +20,7 @@ var subTag=function(s){var o=sub(s);return '<span class="tag" style="background:
 /* ---------- Aujourd'hui ---------- */
 function nowMin(){var n=new Date();return n.getHours()*60+n.getMinutes()}
 function vJour(){
- var t=todayK(),p=soir(t),h=hdr('Ce soir',cap(dLong(t)),gearBtn),y=E.bilan[addD(t,-1)],sk=streak();
+ var t=todayK(),p=soir(t),h=hdr('Ce soir',cap(dLong(t)),gearBtn)+COL,y=E.bilan[addD(t,-1)],sk=streak();
  var fresh=!E.edt.length&&!E.rem.length&&!E.ev.length;
  if(fresh)h+='<section class="card"><h2 class="h2">Pour démarrer</h2><div class="steps"><button class="stp" data-a="settings" style="border:0;text-align:left;font:inherit"><span class="n">1</span><div><b>Ton emploi du temps</b><div class="small mute">À la main ou importé depuis l’ENT (.ics)</div></div></button><a class="stp" href="#matieres" style="text-decoration:none"><span class="n">2</span><div><b>Tes chapitres</b><div class="small mute">Chaque soir, tu coches ici les cours vus : la Découverte et les rappels se placent seuls</div></div></a><a class="stp" href="#ajout" style="text-decoration:none"><span class="n">3</span><div><b>Ta prochaine évaluation</b><div class="small mute">L’appli répartit tes révisions avant</div></div></a></div></section>';
  /* les 3 priorités décidées hier soir */
@@ -43,6 +43,7 @@ function vJour(){
   var warn=[];if(p.tired)warn.push('Tu as peu dormi cette nuit.');if(p.cap)warn.push('Plus de '+dur(E.set.cap)+' de travail : au-delà, ça rapporte peu.');if(p.over)warn.push('Ta soirée finit après '+E.set.fin.replace(':',' h ')+'.');if(p.dec>.4&&p.dec<1)warn.push('La découverte dépasse 40 % de ta soirée : garde du temps pour les rappels.');
   if(warn.length&&p.cur)h+='<div class="small" style="color:#F3C5AD">'+warn.join(' ')+'</div>'+(p.tired||p.cap||p.over?'<button class="btn light sm" data-a="light" style="align-self:flex-start">Alléger : passer R3, R4 à demain</button>':'');
   h+='</section>';
+  h+=COL;
  var nxt=p.work.filter(function(b){return !b.dn&&b!==p.cur});
   if(nxt.length)h+='<section class="card"><div class="row"><h2 class="h2">La suite</h2><span class="small mute">'+nxt.length+' à faire</span></div>'+nxt.map(function(b){var o=sub(b.s),m=b.m?meth(b.m).n:'';return '<div class="item" style="background:'+o.s+'33;padding:8px">'+badge(b.l,b.s,1)+'<button class="b" data-a="'+(b.kind==='rem'?'editrem':'editev')+'" data-id="'+(b.kind==='rem'?b.id:b.ref.id)+'" style="border:0;background:none;text-align:left;font:inherit;color:inherit;padding:0;min-height:44px"><span class="row"><span class="small" style="font-weight:700;color:'+o.c+'">'+esc(o.n)+'</span>'+(b.late?'<span class="xs" style="color:var(--terra)">en retard de '+diffD(b.ref.d,t)+' j</span>':'')+'</span><span class="t" style="display:block">'+esc(b.kind==='rem'?chName(b.s,b.ref.ch)||o.n:b.ref.t)+'</span><span class="s">'+esc((m?m+' · ':'')+dur(b.min))+'</span></button><a class="play" style="width:44px;height:44px;background:var(--acc);color:var(--on-acc)" href="#seance/'+encodeURIComponent(b.id)+'" aria-label="Commencer '+esc(b.t)+'">'+ico('play')+'</a></div>'}).join('')+'</section>';
  }else if(!fresh)h+='<section class="night"><span class="lbl">Ce soir'+(sk>1?' · série '+sk+' j':'')+'</span><div class="big">Rien à réviser ce soir.</div></section>';
@@ -96,7 +97,7 @@ function vSemaine(){
   cal+='</div><div class="legend"><span><i style="background:var(--acc);border-radius:50%"></i>rappel (couleur de la matière)</span><span><i style="background:#D9A93B;border-radius:50%"></i>devoir</span><span><i style="background:var(--night)"></i>évaluation</span></div>';
  }
  h+='<section class="card">'+cal+'<div class="seg" role="group" aria-label="Vue"><button data-a="view" data-v="sem" aria-pressed="'+(ui.view==='sem')+'">Semaine</button><button data-a="view" data-v="mois" aria-pressed="'+(ui.view==='mois')+'">Mois</button></div></section>';
- if(ui.view==='sem')return h;
+ if(ui.view==='sem')return h;h+=COL;
  var it=dayItems(ui.sel),L=it[ui.dt],sd=ui.sel;
  h+='<section class="card"><h2 class="h2">'+(sd===t?'Aujourd’hui, ':'')+dLong(sd)+'</h2><div class="seg" role="group" aria-label="Afficher"><button data-a="dt" data-v="rap" aria-pressed="'+(ui.dt==='rap')+'">Rappels <span class="n">'+it.rap.length+'</span></button><button data-a="dt" data-v="dev" aria-pressed="'+(ui.dt==='dev')+'">Devoirs <span class="n">'+it.dev.length+'</span></button><button data-a="dt" data-v="ev" aria-pressed="'+(ui.dt==='ev')+'">Évals <span class="n">'+it.ev.length+'</span></button></div>';
  h+=L.length?L.map(function(x){var o=sub(x.s);return '<button class="item'+(x.dn?' done':'')+'" data-a="'+x.a+'" data-id="'+x.id+'" style="border:0;text-align:left;font:inherit;color:inherit;background:'+o.s+'33">'+badge(x.k,x.s,1)+'<span class="b"><span class="row"><span class="small" style="font-weight:700;color:'+o.c+'">'+esc(o.n)+'</span><span class="xs" style="color:'+(x.note==='en retard'?'var(--terra)':'var(--mute)')+'">'+esc(x.note)+'</span></span><span class="t" style="display:block">'+esc(x.t)+'</span><span class="s">'+esc(x.sub)+'</span></span></button>'}).join(''):'<div class="empty">'+{rap:'Aucun rappel ce jour-là.',dev:'Aucun devoir ce jour-là.',ev:'Aucune évaluation ce jour-là.'}[ui.dt]+'</div>';
@@ -129,20 +130,7 @@ function vAjout(){
 
 /* ---------- Matières ---------- */
 function delta(a,b){if(a==null||b==null)return '';var x=Math.round((a-b)*10)/10;return x===0?'=':(x>0?'+':'−')+nf(Math.abs(x))}
-function vMatieres(){
- var t=todayK(),G=trimAvgs(),h=hdr('Cours','Semestre '+G.n+' · Terminale générale','<a class="iconbtn" href="#recherche" aria-label="Chercher dans mes cours">'+ico('search')+'</a><button class="iconbtn acc" data-a="note" aria-label="Ajouter une note">'+ico('plus')+'</button>');
- if(!gh)h+='<section class="card" style="gap:8px"><b>Connecte la sauvegarde</b><span class="small mute">Sans elle, tes pages de révision n’arrivent pas et ton travail reste seulement sur cet appareil.</span><button class="btn primary" data-a="ghsheet">Connecter</button></section>';
- /* courbe de la moyenne générale, mois par mois depuis septembre */
- var y0=schoolStart(t),pts=[],d=parse(y0);while(key(d)<=t){var e=key(new Date(d.getFullYear(),d.getMonth()+1,0));var v=genAvg(y0,e);if(v!=null)pts.push([MC[d.getMonth()],v]);d.setMonth(d.getMonth()+1)}
- h+='<section class="night"><div class="row"><span class="lbl">Moyenne générale</span><span class="small mute">'+(G.prev!=null&&G.cur!=null?delta(G.cur,G.prev)+' depuis le S'+(G.n-1):'')+'</span></div>';
- if(pts.length){var W=326,H=110,lo=Math.min(10,Math.min.apply(null,pts.map(function(p){return p[1]}))-1),hi=Math.max(E.set.obj+1,Math.max.apply(null,pts.map(function(p){return p[1]}))+1),X=function(i){return pts.length===1?W/2:20+i*(W-40)/(pts.length-1)},Y=function(v){return 8+(hi-v)/(hi-lo)*(H-30)};
-  var oy=Y(E.set.obj),last=pts[pts.length-1];
-  h+='<svg role="img" aria-label="Moyenne générale : '+pts.map(function(p){return nf(p[1])+' en '+p[0]}).join(', ')+' ; objectif '+E.set.obj+'" viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto"><line x1="0" x2="'+W+'" y1="'+oy+'" y2="'+oy+'" stroke="#D9A93B" stroke-width="1.5" stroke-dasharray="5 5"/><text x="'+W+'" y="'+(oy-5)+'" text-anchor="end" font-size="11" fill="#E8C770" font-family="DM Sans">objectif '+E.set.obj+'</text>'+(pts.length>1?'<path d="'+pts.map(function(p,i){return (i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)}).join(' ')+'" fill="none" stroke="#F6F1E6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>':'')+pts.map(function(p,i){return '<circle cx="'+X(i)+'" cy="'+Y(p[1])+'" r="'+(i===pts.length-1?5:3)+'" fill="#F6F1E6"/><text x="'+X(i)+'" y="'+(H-4)+'" text-anchor="middle" font-size="11" fill="#C9D3E6" font-family="DM Sans">'+p[0]+'</text>'}).join('')+'<text x="'+(X(pts.length-1)-10)+'" y="'+(Y(last[1])+4)+'" text-anchor="end" font-size="12" font-weight="700" fill="#F6F1E6" font-family="DM Sans">'+nf(last[1])+'</text></svg>'}
- else h+='<div class="mute">Ajoute ta première note avec le bouton +.</div>';
- h+='</section><section class="card"><div class="row"><h2 class="h2">Par matière</h2><span class="small mute">programme · moyenne</span></div>';
- SUBJ.forEach(function(s){var A=trimAvgs(s.id),ch=E.ch[s.id]||[];
-  h+='<a class="subrow" href="#m/'+s.id+'"><span class="sw" style="background:'+s.c+'"></span><b>'+esc(s.n)+'</b><span class="avg"><div>'+(A.cur!=null?nf(A.cur):'–')+'</div><span>'+delta(A.cur,A.prev)+'</span></span><span class="segs" role="img" aria-label="'+ch.filter(function(c){return c.st==='ok'}).length+' chapitres maîtrisés sur '+ch.length+'">'+(ch.length?ch.map(function(c){return '<span class="st-'+(c.st||'')+'"></span>'}).join(''):'<span class="st-" style="max-width:40px"></span>')+'</span></a>'});
- h+='<div class="legend" style="margin-top:4px"><span><i class="st-ok"></i>maîtrisé</span><span><i class="st-revoir"></i>à revoir</span><span><i class="st-cours"></i>en cours</span><span><i class="st-"></i>pas vu</span></div></section>';
+function etSi(t){var h='';
  /* Et si… */
  var up=E.ev.filter(function(e){return e.d>=addD(t,-7)&&!isDev(e)&&!E.notes.some(function(g){return g.ev===e.id})}).sort(function(a,b){return a.d<b.d?-1:1});
  if(up.length){var se=evOf(ui.sim.e)||up[0],sv=num(ui.sim.v);
@@ -152,17 +140,34 @@ function vMatieres(){
   h+='</section>'}
  return h;
 }
+function vMatieres(){
+ var t=todayK(),G=trimAvgs(),h=hdr('Cours','Semestre '+G.n+' · Terminale générale','<a class="iconbtn" href="#recherche" aria-label="Chercher dans mes cours">'+ico('search')+'</a><button class="iconbtn acc" data-a="note" aria-label="Ajouter une note">'+ico('plus')+'</button>')+COL;
+ if(!gh)h+='<section class="card" style="gap:8px"><b>Connecte la sauvegarde</b><span class="small mute">Sans elle, tes pages de révision n’arrivent pas et ton travail reste seulement sur cet appareil.</span><button class="btn primary" data-a="ghsheet">Connecter</button></section>';
+ /* courbe de la moyenne générale, mois par mois depuis septembre */
+ var y0=schoolStart(t),pts=[],d=parse(y0);while(key(d)<=t){var e=key(new Date(d.getFullYear(),d.getMonth()+1,0));var v=genAvg(y0,e);if(v!=null)pts.push([MC[d.getMonth()],v]);d.setMonth(d.getMonth()+1)}
+ h+='<section class="night"><div class="row"><span class="lbl">Moyenne générale</span><span class="small mute">'+(G.prev!=null&&G.cur!=null?delta(G.cur,G.prev)+' depuis le S'+(G.n-1):'')+'</span></div>';
+ if(pts.length){var W=326,H=110,lo=Math.min(10,Math.min.apply(null,pts.map(function(p){return p[1]}))-1),hi=Math.max(E.set.obj+1,Math.max.apply(null,pts.map(function(p){return p[1]}))+1),X=function(i){return pts.length===1?W/2:20+i*(W-40)/(pts.length-1)},Y=function(v){return 8+(hi-v)/(hi-lo)*(H-30)};
+  var oy=Y(E.set.obj),last=pts[pts.length-1];
+  h+='<svg role="img" aria-label="Moyenne générale : '+pts.map(function(p){return nf(p[1])+' en '+p[0]}).join(', ')+' ; objectif '+E.set.obj+'" viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto"><line x1="0" x2="'+W+'" y1="'+oy+'" y2="'+oy+'" stroke="#D9A93B" stroke-width="1.5" stroke-dasharray="5 5"/><text x="'+W+'" y="'+(oy-5)+'" text-anchor="end" font-size="11" fill="#E8C770" font-family="DM Sans">objectif '+E.set.obj+'</text>'+(pts.length>1?'<path d="'+pts.map(function(p,i){return (i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)}).join(' ')+'" fill="none" stroke="#F6F1E6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>':'')+pts.map(function(p,i){return '<circle cx="'+X(i)+'" cy="'+Y(p[1])+'" r="'+(i===pts.length-1?5:3)+'" fill="#F6F1E6"/><text x="'+X(i)+'" y="'+(H-4)+'" text-anchor="middle" font-size="11" fill="#C9D3E6" font-family="DM Sans">'+p[0]+'</text>'}).join('')+'<text x="'+(X(pts.length-1)-10)+'" y="'+(Y(last[1])+4)+'" text-anchor="end" font-size="12" font-weight="700" fill="#F6F1E6" font-family="DM Sans">'+nf(last[1])+'</text></svg>'}
+ else h+='<div class="mute">Ajoute ta première note avec le bouton +.</div>';
+ h+='</section>'+(wide()?etSi(t)+COL:'')+'<section class="card"><div class="row"><h2 class="h2">Par matière</h2><span class="small mute">programme · moyenne</span></div>';
+ SUBJ.forEach(function(s){var A=trimAvgs(s.id),ch=E.ch[s.id]||[];
+  h+='<a class="subrow" href="#m/'+s.id+'"><span class="sw" style="background:'+s.c+'"></span><b>'+esc(s.n)+'</b><span class="avg"><div>'+(A.cur!=null?nf(A.cur):'–')+'</div><span>'+delta(A.cur,A.prev)+'</span></span><span class="segs" role="img" aria-label="'+ch.filter(function(c){return c.st==='ok'}).length+' chapitres maîtrisés sur '+ch.length+'">'+(ch.length?ch.map(function(c){return '<span class="st-'+(c.st||'')+'"></span>'}).join(''):'<span class="st-" style="max-width:40px"></span>')+'</span></a>'});
+ h+='<div class="legend" style="margin-top:4px"><span><i class="st-ok"></i>maîtrisé</span><span><i class="st-revoir"></i>à revoir</span><span><i class="st-cours"></i>en cours</span><span><i class="st-"></i>pas vu</span></div></section>';
+ if(!wide())h+=etSi(t);
+ return h;
+}
 function vMatiere(){
  var r=R(),s=r[1],S=sub(s),chs=E.ch[s]||[],t=todayK();
  var cid=r[2]||ui.chSel[s]||(chs.filter(function(c){return c.st==='cours'||c.st==='revoir'})[0]||chs[0]||{}).id;if(r[2]){ui.chSel[s]=r[2]}
- var A=trimAvgs(s),h=hdr(S.n,(S.spe?'Spécialité':'Tronc commun')+(A.cur!=null?' · moyenne '+nf(A.cur):''),'',PARENT.m);
+ var A=trimAvgs(s),h=hdr(S.n,(S.spe?'Spécialité':'Tronc commun')+(A.cur!=null?' · moyenne '+nf(A.cur):''),'',PARENT.m)+COL;
  var tr=trimRange(A.n,t),gs=E.notes.filter(function(g){return g.s===s&&g.d>=tr[0]&&g.d<=tr[1]}).sort(function(a,b){return a.d<b.d?-1:1}),cl=gs.filter(function(g){return num(g.cl)!=null});
  h+='<section class="card"><div class="row"><span class="lbl">Mes notes ce semestre</span>'+(cl.length?'<span class="small mute">classe : '+nf(cl.reduce(function(p,g){return p+num(g.cl)/(g.on||20)*20},0)/cl.length)+'</span>':'')+'</div>';
  h+=gs.length?'<div class="gbars">'+gs.map(function(g){var v=g.v/(g.on||20)*20;return '<button class="gbar" data-a="note" data-id="'+g.id+'" style="border:0;background:none;font:inherit;color:inherit;padding:0" aria-label="'+esc(nf(g.v)+' sur '+(g.on||20)+', '+dShort(g.d))+'"><i style="height:'+(v/20*80)+'%;background:'+S.c+'"></i><b class="small">'+nf(g.v)+(g.on&&g.on!==20?'/'+g.on:'')+'</b></button>'}).join('')+'</div>':'<div class="empty">Pas encore de note ce trimestre.</div>';
  h+='<button class="btn sm ghost" data-a="note" data-s="'+s+'" style="align-self:flex-start">+ Note</button></section>';
  h+='<section class="card"><div class="row"><h2 class="h2">Programme</h2><span class="small mute">'+chs.filter(function(c){return c.st==='ok'}).length+' sur '+chs.length+' maîtrisé'+(chs.filter(function(c){return c.st==='ok'}).length>1?'s':'')+'</span></div><div class="chgrid">'+chs.map(function(c,i){return '<button class="chb st-'+(c.st||'')+'" data-a="chsel" data-s="'+s+'" data-id="'+c.id+'" aria-pressed="'+(c.id===cid)+'" aria-label="Chapitre '+(i+1)+' : '+esc(c.n)+'"><b>'+(i+1)+'</b><span>'+esc(c.sh||c.n)+'</span></button>'}).join('')+'<button class="chb add" data-a="chedit" data-s="'+s+'" aria-label="Ajouter un chapitre"><b>+</b><span>Chapitre</span></button></div><div class="legend"><span><i class="st-ok"></i>maîtrisé</span><span><i class="st-revoir"></i>à revoir</span><span><i class="st-cours"></i>en cours</span><span><i class="st-"></i>pas vu</span></div></section>';
  h+='<a class="btn" href="#cahier/'+s+'">Mon cahier de '+esc(S.n)+'</a>';
- var c=chOf(s,cid);if(!c)return h;
+ var c=chOf(s,cid);if(!c)return h;h+=COL;
  var C=E.cours[s+'|'+c.id]||{},ev=E.ev.filter(function(e){return e.s===s&&e.ch===c.id&&e.d>=t}).sort(function(a,b){return a.d<b.d?-1:1})[0];
  var steps=[];(C.dates||[]).forEach(function(d){steps.push({d:d,k:'Cours',t:'Cours en classe',dn:1})});
  E.rem.filter(function(x){return x.s===s&&x.ch===c.id}).forEach(function(x){steps.push({d:x.done||x.d,k:x.k,t:meth(x.m).n+(x.sc?' · '+x.sc+'/5':''),dn:!!x.done,id:x.id})});
@@ -238,8 +243,9 @@ function vPage(){
  if(p&&(p.err||[]).length)tabs.push(['err','Erreurs',String(p.err.length)]);
  var tb=tabs.some(function(x){return x[0]===r[3]})?r[3]:'cours',ix=chIdx(s,c.id);
  var h=hdr(c.n,esc(sub(s).n)+' · chapitre '+ix,'','m/'+s+'/'+c.id);
- h+='<div class="pgtabs"><div class="seg" role="tablist">'+tabs.map(function(x){return '<button role="tab" data-a="pgtab" data-v="'+x[0]+'" aria-pressed="'+(x[0]===tb)+'" aria-selected="'+(x[0]===tb)+'">'+x[1]+(x[2]?' <span class="n">'+x[2]+'</span>':'')+'</button>'}).join('')+'</div></div>';
+ var bar=function(tabs,tb){return '<div class="pgtabs"><div class="seg" role="tablist">'+tabs.map(function(x){return '<button role="tab" data-a="pgtab" data-v="'+x[0]+'" aria-pressed="'+(x[0]===tb)+'" aria-selected="'+(x[0]===tb)+'">'+x[1]+(x[2]?' <span class="n">'+x[2]+'</span>':'')+'</button>'}).join('')+'</div></div>';};
  var pc=s==='svt'||s==='pc'?sub(s).c:sub(s).c;
+ var body=function(tb){var h='';
  if(tb==='cours'){
   if(C.pgNew)h+='<section class="card" style="gap:8px"><b class="small">Une nouvelle version de ce cours est arrivée.</b><span class="small mute">Tu as modifié ton cours : je ne l’ai pas remplacé.</span><button class="btn sm" data-a="pgrepl" data-s="'+s+'" data-id="'+c.id+'" style="align-self:flex-start">Remplacer par la nouvelle version</button></section>';
   var parts=pgParts(C.html);
@@ -275,6 +281,10 @@ function vPage(){
   h+=p.err.map(function(x){return '<section class="card" style="gap:6px">'+(x.t?'<b>'+esc(x.t)+'</b>':'')+'<div class="small">'+x.was+'</div><div class="small">'+x.fix+'</div></section>'}).join('');
  }
  return h;
+ };
+ /* iPad à l'horizontale : le cours à gauche, le reste à droite */
+ if(wide()){var tr=tabs.slice(1),tw=tr.some(function(x){return x[0]===r[3]})?r[3]:tr[0][0];return h+COL+body('cours')+COL+bar(tr,tw)+body(tw)}
+ return h+bar(tabs,tb)+body(tb);
 }
 
 /* ---------- Mon cahier : une matière, tous ses chapitres + lexique ---------- */
@@ -408,7 +418,7 @@ function vCartes(){
 /* ---------- Objectifs ---------- */
 var QUAL=['Concentration','Régularité','Organisation','Mémorisation','Gestion du stress'];
 function vObjectifs(){
- var t=todayK(),h=hdr('Objectifs','Bac 2027 et Parcoursup',''),b=bacEst();
+ var t=todayK(),h=hdr('Objectifs','Bac 2027 et Parcoursup','')+COL,b=bacEst();
  var M=[[10,'admis'],[12,'AB'],[14,'B'],[16,'TB'],[18,'Fél.']],x=function(v){return (Math.max(8,Math.min(20,v))-8)/12*100};
  var men=b==null?'':b>=18?'Mention très bien, félicitations':b>=16?'Mention très bien':b>=14?'Mention bien':b>=12?'Mention assez bien':b>=10?'Admis':'Pas encore admis';
  h+='<section class="night"><span class="lbl">Ton bac aujourd’hui, en estimation</span>';
@@ -427,6 +437,7 @@ function vObjectifs(){
  /* qualités */
  h+='<section class="card"><div class="row"><h2 class="h2">Mes qualités</h2><span class="small mute">note-toi chaque mois</span></div>'+QUAL.map(function(q){var v=(E.qual[q]||{}).v||0;return '<button class="row" data-a="qual" data-v="'+esc(q)+'" style="border:0;background:none;font:inherit;color:inherit;padding:0;min-height:36px;width:100%"><span class="small">'+esc(q)+'</span><span style="display:flex;gap:4px">'+[1,2,3,4,5].map(function(n){return '<i style="width:18px;height:8px;border-radius:4px;background:'+(n<=v?'var(--acc)':'var(--track)')+'"></i>'}).join('')+'</span></button>'}).join('')+'</section>';
  /* feuille de route */
+ h+=COL;
  var O=E.obj,prog={voeux:O.voeux.length+' / 10',proj:(O.proj||0)+' / 3',go:O.go.filter(Boolean).length+' / 2'};
  var rows=ROAD.slice().sort(function(a,b){return a.d<b.d?-1:1}),here=false,hh='';
  rows.forEach(function(r){if(!here&&r.d>t){here=true;hh+='<div class="rm here"><span class="d">'+dShort(t)+'</span><span class="dot" style="background:var(--terra)"></span><b class="small" style="color:var(--terra)">Tu es ici</b><span></span></div>'}
@@ -439,6 +450,7 @@ function vObjectifs(){
 }
 
 /* ---------- rendu et navigation ---------- */
+var COL='\u0001';
 var VIEWS={jour:vJour,bilan:vBilan,cahier:vCahier,recherche:vRecherche,semaine:vSemaine,ajout:vAjout,matieres:vMatieres,m:vMatiere,cours:vCours,page:vPage,carte:vCarte,reviser:vJour,seance:vSeance,cartes:vCartes,objectifs:vObjectifs};
 var lastTab='',enterDone=false;
 function tabOf(r){return PARENT[r]||r}
@@ -452,13 +464,24 @@ function draw(){
  var y=window.scrollY,tb=tabOf(r);document.documentElement.setAttribute('data-fx',fxMode());
  var a=ascend(),th=a&&a.set&&a.set.theme;if(th==='dark'||th==='light')document.documentElement.setAttribute('data-theme',th);else document.documentElement.removeAttribute('data-theme');
  var enter=!!ui.dir||!enterDone;
- $('#app').innerHTML='<main class="'+(ui.dir?'sl-'+ui.dir:'')+(enter?' enter':'')+'">'+VIEWS[r]()+'</main>';
+ var pk=r==='page'?R().slice(0,3).join('/'):'',kp=pk&&paneKeep(pk),vh=VIEWS[r]();
+ $('#app').innerHTML='<main class="v-'+r+(ui.dir?' sl-'+ui.dir:'')+(enter?' enter':'')+'">'+two(vh)+'</main>';
+ if(pk){var c1=document.querySelector('.two>.c1'),c2=document.querySelector('.two>.c2'),lh=vh.split(COL)[1],rt=R()[3]||'';
+  if(kp&&c1){if(kp.h===lh){c1.replaceWith(kp.n);c1=kp.n}c1.scrollTop=kp.a;if(kp.t===rt)c2.scrollTop=kp.b}
+  paneKeep.k=pk;paneKeep.h=lh;paneKeep.t=rt}
  if(enter){[].forEach.call($('main').children,function(e,i){e.style.setProperty('--i',Math.min(i,8))});setTimeout(function(){enterDone=true},900)}
  ui.dir='';
  $('#nav').innerHTML=TABS.map(function(t){return '<a href="#'+t[0]+'"'+(t[0]===tb?' class="on" aria-current="page"':'')+'>'+ico(t[2])+'<span>'+t[1]+'</span></a>'}).join('');
  if(!ui.keep)window.scrollTo(0,0);else window.scrollTo(0,y);ui.keep=false;
  syncDot();
 }
+/* grand écran (iPad à l'horizontale) : une vue peut se couper en deux colonnes avec le repère COL ; en dessous, rien ne change */
+var MQW=window.matchMedia('(min-width:860px)');
+function wide(){return MQW.matches}
+function two(h){var p=h.split(COL);return wide()&&p.length===3?p[0]+'<div class="two"><div class="c1">'+p[1]+'</div><div class="c2">'+p[2]+'</div></div>':p.join('')}
+MQW.addEventListener('change',function(){if(!$('#ed')&&$('#modal').hidden)rer()});
+/* page d'un chapitre : le cours reste ouvert au même endroit quand on change d'onglet à droite */
+function paneKeep(k){var o=document.querySelector('.two>.c1'),q=document.querySelector('.two>.c2');if(!o||paneKeep.k!==k)return null;return {n:o,a:o.scrollTop,b:q.scrollTop,h:paneKeep.h,t:paneKeep.t}}
 function rer(){ui.keep=true;render()}
 var prevR='';
 window.addEventListener('hashchange',function(){

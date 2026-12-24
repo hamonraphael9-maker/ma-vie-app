@@ -422,6 +422,7 @@ html[data-fx=none] main.sl-l,html[data-fx=none] main.sl-r,html[data-fx=none] mai
   .split{display:grid;gap:16px;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)}
   .stockrow{grid-template-columns:1.6fr 1.1fr 1fr 1fr .9fr}
   #modal{align-items:center}.sheet{border-radius:22px}
+  .h2c{display:grid;gap:16px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}.h2c>div{display:flex;flex-direction:column;gap:16px;min-width:0}
   #toast{bottom:24px}
 }
 @media (prefers-reduced-motion:no-preference){.card,.btn{transition:background .15s}}
@@ -1162,6 +1163,9 @@ function wkNav(){var ws=ui.pw||mondayOf(todayK()),we=addD(ws,6),a=parse(ws),b=pa
  var l=a.getMonth()===b.getMonth()?a.getDate()+'–'+b.getDate()+' '+mo.format(b):a.getDate()+' '+mo.format(a)+' – '+b.getDate()+' '+mo.format(b);
  return '<div class="wknav"><button class="btn sm" data-act="pwk" data-n="-1" aria-label="Semaine précédente">‹</button><b aria-live="polite">'+l+'</b><button class="btn sm" data-act="pwk" data-n="1" aria-label="Semaine suivante">›</button></div>'}
 function homeSw(){return '<div class="chips hsw" role="tablist" aria-label="Vue"><button class="chipbtn'+(ui.hv!=='sem'?' on':'')+'" data-act="hview" data-v="" role="tab" aria-selected="'+(ui.hv!=='sem')+'">Jour</button><button class="chipbtn'+(ui.hv==='sem'?' on':'')+'" data-act="hview" data-v="sem" role="tab" aria-selected="'+(ui.hv==='sem')+'">Semaine</button></div>'}
+/* iPad à l'horizontale : la journée à gauche, les rappels et les tâches à droite */
+var MQW=window.matchMedia('(min-width:860px)');
+MQW.addEventListener('change',function(){if(S&&!syBusy())render()});
 function viewHome(){
  if(ui.hv==='sem')return '<div style="display:flex;flex-direction:column;gap:12px">'+syncWarn()+'<div class="hswr">'+homeSw()+wkNav()+'</div>'+viewPlan()+'</div>';
  var d=todayK(),ag=agenda(d),tl=ag.filter(function(x){return x.t}).sort(byTime),un=ag.filter(function(x){return !x.t}),nowS=nowHM();
@@ -1179,6 +1183,7 @@ function viewHome(){
  todo.forEach(function(x){var L=x.k==='h'?hTasks(x.h,d):null;if(L){tn+=L.length;tdn+=L.filter(function(t){return t.done}).length}else{tn++;if(x.done)tdn++}});
  var unh=todo.length?'<section class="card"><div class="hhead"><span class="mute" style="display:flex">'+ico('habits')+'</span><h3 style="flex:1">À faire aujourd’hui</h3><span class="small mute">'+tdn+' / '+tn+'</span></div>'+todo.map(function(x){return x.k==='h'?habitRow(x.h,d):taskRow(x.task,1)}).join('')+'</section>':'';
  var acts='<div class="chips"><button class="chipbtn" data-act="newtask" data-d="'+d+'">+ Tâche</button><a class="chipbtn" href="#habitudes">Gérer mes habitudes</a></div>';
+ if(MQW.matches&&pls)return '<div style="display:flex;flex-direction:column;gap:16px">'+syncWarn()+homeSw()+(parse(todayK()).getDay()===0?bilanBanner():'')+tiles+'<div class="h2c"><div>'+pls+'</div><div>'+ecoleCard()+remCard()+unh+acts+'</div></div></div>';
  return '<div style="display:flex;flex-direction:column;gap:16px">'+syncWarn()+homeSw()+(parse(todayK()).getDay()===0?bilanBanner():'')+empty+ecoleCard()+remCard()+tiles+pls+unh+acts+'</div>'
 }
 function viewTasksList(){
