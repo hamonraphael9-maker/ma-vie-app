@@ -9,7 +9,7 @@ var IC={
 };
 var ico=function(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+IC[n]+'</svg>'};
 var TABS=[['jour','Ce soir','moon'],['semaine','Agenda','cal'],['matieres','Cours','book'],['cartes','Cartes','cards'],['objectifs','Objectifs','flag']];
-var PARENT={bilan:'jour',page:'matieres',cahier:'matieres',recherche:'matieres',ajout:'semaine',m:'matieres',cours:'matieres',carte:'matieres',seance:'jour',reviser:'jour'};
+var PARENT={bilan:'jour',page:'matieres',fb:'matieres',cahier:'matieres',recherche:'matieres',ajout:'semaine',m:'matieres',cours:'matieres',carte:'matieres',seance:'jour',reviser:'jour'};
 var cap=function(s){return s.charAt(0).toUpperCase()+s.slice(1)};
 var R=function(){return (location.hash||'#jour').slice(1).split('/').map(decodeURIComponent)};
 var hdr=function(title,subt,right,back){return '<div class="top">'+(back?'<a class="iconbtn" href="#'+back+'" aria-label="Retour">'+ico('back')+'</a>':'')+'<div class="tt"><h1>'+esc(title)+'</h1>'+(subt?'<div class="sub">'+subt+'</div>':'')+'</div>'+(right||'')+'</div>'};
@@ -256,6 +256,7 @@ function vPage(){
     if(x.x!=null)return x.x;
     return '<details class="part"'+(op?' open':'')+'><summary><h3>'+x.t+'</h3>'+(x.r?'<span class="rs">'+esc(x.r)+'</span>':'')+'</summary><div class="pb">'+x.b+'</div></details>'}).join('')+'</div>'}
   h+='<div class="acts" style="justify-content:stretch"><a class="btn wide" href="#cours/'+s+'/'+c.id+'">'+(parts.length?'Modifier mon cours':'Écrire mon cours')+'</a><button class="btn primary wide" data-a="revnow" data-s="'+s+'" data-id="'+c.id+'">Réviser ce chapitre</button></div>';
+  if(parts.length)h+='<a class="btn ghost" href="#fb/'+s+'/'+c.id+'">Feuille blanche : écrire de mémoire, puis comparer</a>';
  }
  else if(tb==='eval'){
   var G=E.pg[p.id]||{ck:{}};
@@ -285,6 +286,48 @@ function vPage(){
  /* iPad à l'horizontale : le cours à gauche, le reste à droite */
  if(wide()){var tr=tabs.slice(1),tw=tr.some(function(x){return x[0]===r[3]})?r[3]:tr[0][0];return h+COL+body('cours')+COL+bar(tr,tw)+body(tw)}
  return h+bar(tabs,tb)+body(tb);
+}
+
+/* ---------- Feuille blanche : écrire de mémoire (papier ou clavier), puis comparer avec les points du cours ---------- */
+var LSF='ecole-fb-v1';
+function fbLoad(){try{return JSON.parse(localStorage.getItem(LSF)||'null')}catch(e){return null}}
+function fbSave(){try{localStorage.setItem(LSF,JSON.stringify(ui.fb))}catch(e){}}
+/* les points à retrouver : listes, définitions et sous-titres de chaque partie du cours */
+function fbPoints(html){
+ var out=[],cur={t:'',pts:[]},cut=function(x){x=x.replace(/\s+/g,' ').trim();return x.length>150?x.slice(0,147)+'…':x};
+ pgParts(html).forEach(function(x){
+  if(x.t==null)return;cur={t:htmlDoc(x.t).textContent.trim(),pts:[]};out.push(cur);
+  var d=document.createElement('div');d.innerHTML=x.b;
+  var els=d.querySelectorAll('li,.b-def');if(!els.length)els=d.querySelectorAll('h4,p');
+  [].forEach.call(els,function(e){if(e.tagName==='LI'&&e.closest('.b-def'))return;var t=cut(e.textContent||'');if(t.length>2)cur.pts.push(t)});
+ });
+ return out.filter(function(p){return p.pts.length});
+}
+function fbMiss(P){var m=[],i=0;P.forEach(function(p){var k=0;p.pts.forEach(function(){if(!ui.fb.ok[i])k++;i++});if(k)m.push([p.t,k])});m.sort(function(a,b){return b[1]-a[1]});return m.slice(0,3).map(function(x){return x[0]+' ('+x[1]+' oubli'+(x[1]>1?'s':'')+')'}).join(' ; ')+(m.length>3?' et '+(m.length-3)+' autre'+(m.length>4?'s parties':' partie'):'')}
+function vFb(){
+ var r=R(),s=r[1],c=chOf(s,r[2]);if(!c)return hdr('Feuille blanche','',null,'matieres');
+ var C=E.cours[s+'|'+c.id]||{},P=fbPoints(C.html);
+ if(!ui.fb||ui.fb.s!==s||ui.fb.ch!==c.id){var o=fbLoad();ui.fb=o&&o.s===s&&o.ch===c.id&&o.d===todayK()?o:{s:s,ch:c.id,d:todayK(),st:'w',txt:'',ok:{},t0:Date.now(),from:r[3]||''};fbSave()}
+ var F=ui.fb,back=F.from?'seance/'+encodeURIComponent(F.from):'page/'+s+'/'+c.id,min=Math.max(1,Math.round(((F.t1||Date.now())-F.t0)/60000));
+ var h=hdr('Feuille blanche',esc(sub(s).n)+' · '+esc(c.n),'<span class="small mute" id="fbmin">'+min+' min</span>',back);
+ if(!P.length)return h+'<div class="empty">Ce chapitre n’a pas encore de cours à comparer. Écris-le, ou envoie tes photos à Claude.</div>';
+ if(F.st==='w'){
+  h+='<section class="card" style="gap:10px"><b>Le cours est caché.</b><span class="small mute">Écris tout ce dont tu te souviens, sans regarder : sur une feuille de papier, ou ici au clavier. Ensuite, tu compares avec les points de ton cours.</span><textarea class="input fbt" id="fbt" rows="12" placeholder="Au clavier (facultatif) : titres, définitions, chiffres, exemples…">'+esc(F.txt)+'</textarea></section>';
+  return h+'<button class="btn primary" data-a="fbcmp" style="min-height:52px">J’ai fini, comparer</button>';
+ }
+ var n=0,tot=0,i=0;P.forEach(function(p){tot+=p.pts.length});Object.keys(F.ok).forEach(function(k){if(F.ok[k])n++});
+ var left='<section class="card" style="gap:8px"><h2 class="h2">Ce que tu as écrit</h2>'+(F.txt.trim()?'<div class="fbw">'+esc(F.txt)+'</div>':'<span class="small mute">Tu as écrit sur papier : garde ta feuille à côté et compare point par point.</span>')+'<button class="btn sm ghost" data-a="fbback" style="align-self:flex-start">Reprendre l’écriture</button></section>';
+ var right='<section class="card" style="gap:6px"><div class="row"><h2 class="h2">Ton cours</h2><span class="small mute" id="fbn">'+n+' sur '+tot+'</span></div><span class="small mute">Coche ce que tu avais. Le reste devient la mission de ton prochain rappel.</span>'+
+  P.map(function(p,pi){return '<div class="fbp"><div class="row"><b class="small">'+esc(p.t)+'</b><button class="btn sm ghost" data-a="fball" data-i="'+pi+'">Tout</button></div><ul class="pck">'+p.pts.map(function(t){var k=i++;return '<li><label><input type="checkbox" data-fbk="'+k+'"'+(F.ok[k]?' checked':'')+'><span>'+esc(t)+'</span></label></li>'}).join('')+'</ul></div>'}).join('')+'</section>';
+ var ms=fbMiss(P);
+ right+='<section class="card fbm" style="gap:4px;background:var(--terra-soft)"'+(ms?'':' hidden')+'><b class="small" style="color:var(--terra-ink)">Mission du prochain rappel</b><span class="small" id="fbms">'+esc(ms)+'</span></section>';
+ right+='<button class="btn primary" data-a="fbfin" style="min-height:52px">J’ai fini</button>';
+ return wide()?h+COL+left+COL+right:h+left+right;
+}
+function fbTick(k){
+ var r=R(),C=E.cours[r[1]+'|'+r[2]]||{},P=fbPoints(C.html);ui.fb.ok[k.dataset.fbk]=k.checked;fbSave();
+ var n=0,tot=0;P.forEach(function(p){tot+=p.pts.length});Object.keys(ui.fb.ok).forEach(function(x){if(ui.fb.ok[x])n++});
+ var e=$('#fbn');if(e)e.textContent=n+' sur '+tot;var ms=fbMiss(P),m=$('#fbms');if(m){m.textContent=ms;m.parentNode.hidden=!ms}
 }
 
 /* ---------- Mon cahier : une matière, tous ses chapitres + lexique ---------- */
@@ -353,6 +396,7 @@ function vSeance(){
  h+='<button class="btn light sm" data-a="dist" style="align-self:flex-start">J’ai été distrait</button>';
  if(RUN.left<=0)h+='<div class="small" style="color:#F3C5AD">Temps écoulé. Ajoute 5 min ou passe à l’étape suivante.</div>';
  if(b.m==='cartes'&&b.ch)h+='<a class="btn light" href="#cartes/'+b.s+'/'+b.ch+'">Ouvrir mes cartes · '+dueCards(b.s,b.ch).length+' dues</a>';
+ if(b.m==='blanche'&&b.ch&&(E.cours[b.s+'|'+b.ch]||{}).html)h+='<a class="btn light" href="#fb/'+b.s+'/'+b.ch+'/'+encodeURIComponent(id)+'">Faire ma feuille blanche</a>';
  var bp=b.ch&&pageOf(b.s,b.ch);if(bp)h+='<a class="btn light" href="#page/'+b.s+'/'+b.ch+'/'+((bp.eval||[]).length&&/^(R2|R3|R4|Veille|Prépa)$/.test(b.l)?'eval':'cours')+'">Ouvrir ma page de révision</a>';
  h+='</section>';
  /* la suite de la soirée */
@@ -451,7 +495,7 @@ function vObjectifs(){
 
 /* ---------- rendu et navigation ---------- */
 var COL='\u0001';
-var VIEWS={jour:vJour,bilan:vBilan,cahier:vCahier,recherche:vRecherche,semaine:vSemaine,ajout:vAjout,matieres:vMatieres,m:vMatiere,cours:vCours,page:vPage,carte:vCarte,reviser:vJour,seance:vSeance,cartes:vCartes,objectifs:vObjectifs};
+var VIEWS={jour:vJour,bilan:vBilan,cahier:vCahier,recherche:vRecherche,semaine:vSemaine,ajout:vAjout,matieres:vMatieres,m:vMatiere,cours:vCours,page:vPage,fb:vFb,carte:vCarte,reviser:vJour,seance:vSeance,cartes:vCartes,objectifs:vObjectifs};
 var lastTab='',enterDone=false;
 function tabOf(r){return PARENT[r]||r}
 var rendering=false;
@@ -546,6 +590,14 @@ var A={
  settings:sSettings,close:closeSheet,
  ghsheet:function(){sheet('<h2>Connecter la sauvegarde</h2><p class="small mute" style="margin:0">1. Dans Ascend, ouvre Réglages et touche « Copier le jeton pour l’appli école ».<br>2. Reviens ici, colle-le et touche Connecter.</p><input class="input" id="ghtok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" aria-label="Jeton GitHub"><div class="acts"><button class="btn" data-a="close">Annuler</button><button class="btn primary" data-a="ghcon">Connecter</button></div>')},
  ghcon:function(){var t=val('ghtok');if(!t){toast('Colle d’abord ton jeton');return}gh={token:t,owner:'hamonraphael9-maker',repo:'ma-vie-data'};ghReq('GET','data/state.json').then(function(r){if(!r.ok){gh=null;toast(r.status===401||r.status===403?'Jeton refusé':'Connexion impossible');return}try{localStorage.setItem(GHK,JSON.stringify(gh))}catch(e){}closeSheet();toast('Sauvegarde connectée');ghPull(true,true).then(pgSync)}).catch(function(){gh=null;toast('Pas de réseau')})},
+ fball:function(d){var all=document.querySelectorAll('.fbp')[+d.i].querySelectorAll('[data-fbk]'),on=[].every.call(all,function(x){return x.checked});[].forEach.call(all,function(x){x.checked=!on;ui.fb.ok[x.dataset.fbk]=!on});fbSave();if(all[0])fbTick(all[0])},
+ fbcmp:function(){ui.fb.txt=val('fbt')||ui.fb.txt;ui.fb.st='c';ui.fb.t1=Date.now();fbSave();render()},
+ fbback:function(){ui.fb.st='w';delete ui.fb.t1;fbSave();render()},
+ fbfin:function(){var F=ui.fb,r=R(),P=fbPoints((E.cours[F.s+'|'+F.ch]||{}).html),tot=0,n=0;P.forEach(function(p){tot+=p.pts.length});Object.keys(F.ok).forEach(function(x){if(F.ok[x])n++});var ms=fbMiss(P),min=Math.max(1,Math.round(((F.t1||Date.now())-F.t0)/60000));
+  try{localStorage.removeItem(LSF)}catch(e){}ui.fb=null;
+  if(F.from){ui.miss=ms;location.hash='#seance/'+encodeURIComponent(F.from);toast(n+' sur '+tot+' retrouvés');return}
+  E.log.push({d:todayK(),at:Date.now(),s:F.s,ch:F.ch,k:'FB',kind:'fb',m:'blanche',real:min,sc:Math.max(1,Math.round(5*n/Math.max(1,tot))),miss:ms});save();
+  celebrate({eyebrow:'Feuille blanche',big:n+'/'+tot,title:n===tot?'Tout retrouvé':'Bien joué',text:ms?'Mission du prochain rappel : '+ms:'',conf:n===tot?20:8});location.hash='#page/'+F.s+'/'+F.ch},
  pgtab:function(d){var r=R();location.replace('#page/'+r[1]+'/'+r[2]+'/'+d.v)},
  pgrst:function(d){var r=R(),p=pageOf(r[1],r[2]);if(!p)return;delete E.pg[p.id].ck[d.id];save();rer()},
  pgrepl:function(d){var C=E.cours[d.s+'|'+d.id],p=pageOf(d.s,d.id);if(!C||!p)return;C.html=pgHtml(p);C.pgh=hsh(C.html);C.mod=Date.now();delete C.pgNew;save();rer();toast('Cours remplacé')},
@@ -689,10 +741,10 @@ document.addEventListener('click',function(ev){
 document.addEventListener('click',function(ev){var ed=ev.target.closest&&ev.target.closest('#ed.rev');if(!ed)return;var b=ev.target.closest('#ed.rev > *');if(b)b.classList.toggle('shown')});
 document.addEventListener('mousedown',function(ev){if(ev.target.closest&&ev.target.closest('.tools'))ev.preventDefault()});
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&!$('#modal').hidden)closeSheet();if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('.tl[data-a]')){ev.preventDefault();ev.target.click()}});
-document.addEventListener('change',function(ev){var k=ev.target;if(k.matches&&k.matches('[data-pk]')){pgCheck(k);return}
+document.addEventListener('change',function(ev){var k=ev.target;if(k.matches&&k.matches('[data-pk]')){pgCheck(k);return}if(k.matches&&k.matches('[data-fbk]')){fbTick(k);return}
  var el=ev.target.closest('[data-c]');if(!el)return;var c=el.getAttribute('data-c');
  if(c==='dset'){if(el.dataset.k==='t')ui.draft.t=el.value;else A.dset({k:el.dataset.k,v:el.value})}else if(c==='sim')A.sim({k:el.dataset.k,v:el.value});else if(c==='cset'){ui.cd[el.dataset.k]=el.value;if(el.dataset.k==='txt'){ui.cd.hid={};rer()}}else if(c==='mask'){ui.cd.masks[+el.dataset.i].t=el.value}});
-document.addEventListener('input',function(ev){var el=ev.target;if(el.id==='q'){ui.q=el.value;var rs=$('#res');if(rs)rs.innerHTML=searchRes(ui.q);return}if(el.id==='ed'){clearTimeout(edT);var s=$('#saved');if(s)s.textContent='…';edT=setTimeout(edSave,700)}else if(el.matches('[data-c=cset]'))ui.cd[el.dataset.k]=el.value;else if(el.matches('[data-c=mask]'))ui.cd.masks[+el.dataset.i].t=el.value;else if(el.matches('[data-c=dset]')&&el.dataset.k==='t')ui.draft.t=el.value;else if(el.id==='miss')ui.miss=el.value});
+document.addEventListener('input',function(ev){var el=ev.target;if(el.id==='q'){ui.q=el.value;var rs=$('#res');if(rs)rs.innerHTML=searchRes(ui.q);return}if(el.id==='ed'){clearTimeout(edT);var s=$('#saved');if(s)s.textContent='…';edT=setTimeout(edSave,700)}else if(el.matches('[data-c=cset]'))ui.cd[el.dataset.k]=el.value;else if(el.matches('[data-c=mask]'))ui.cd.masks[+el.dataset.i].t=el.value;else if(el.matches('[data-c=dset]')&&el.dataset.k==='t')ui.draft.t=el.value;else if(el.id==='miss')ui.miss=el.value;else if(el.id==='fbt'&&ui.fb){ui.fb.txt=el.value;fbSave()}});
 document.addEventListener('click',function(ev){var s=ev.target.closest&&ev.target.closest('#sch');if(!s||!ui.cd)return;var r=s.getBoundingClientRect();ui.cd.masks.push({x:Math.round((ev.clientX-r.left)/r.width*1000)/10,y:Math.round((ev.clientY-r.top)/r.height*1000)/10,t:''});rer();setTimeout(function(){var i=document.querySelectorAll('[data-c=mask]');if(i.length)i[i.length-1].focus()},50)});
 document.addEventListener('selectionchange',function(){var ed=$('#ed');if(!ed)return hideSel();var s=window.getSelection();if(!s.rangeCount||s.isCollapsed||!ed.contains(s.anchorNode)||!String(s).trim()){clearTimeout(ui.hsT);ui.hsT=setTimeout(hideSel,400);return}clearTimeout(ui.hsT);ui.selTxt=String(s).trim();if($('#selbar'))return;var b=document.createElement('div');b.id='selbar';b.className='selbar';b.innerHTML='<button class="btn sm light" data-a="selfiche">Ajouter à ma fiche</button><button class="btn sm light" data-a="selcarte">Créer une carte</button>';b.addEventListener('mousedown',function(e){e.preventDefault()});document.body.appendChild(b)});
 window.addEventListener('pagehide',function(){if($('#ed'))edSave()});

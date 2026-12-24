@@ -277,3 +277,13 @@ html[data-fx=none] *,html[data-fx=none] *::before,html[data-fx=none] *::after{an
  .v-page .two>div{height:calc(100dvh - 146px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;padding-bottom:16px}
  .v-page .two>div>*{flex:none}
 }
+/* feuille blanche */
+.fbt{min-height:42vh;font-size:16px;line-height:1.5;resize:vertical}
+.fbw{white-space:pre-wrap;font-size:15px;line-height:1.55;background:var(--inset);border-radius:12px;padding:10px 12px}
+.fbp{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+@media (min-width:860px){
+ body:has(.v-fb .two){padding-bottom:0}
+ .v-fb .two>div{height:calc(100dvh - 146px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;padding-bottom:16px}
+ .v-fb .two>div>*{flex:none}
+ .v-fb .fbt{min-height:55vh}
+}
