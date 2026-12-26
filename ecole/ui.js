@@ -243,6 +243,16 @@ function vPage(){
  if(p&&(p.err||[]).length)tabs.push(['err','Erreurs',String(p.err.length)]);
  var tb=tabs.some(function(x){return x[0]===r[3]})?r[3]:'cours',ix=chIdx(s,c.id);
  var h=hdr(c.n,esc(sub(s).n)+' · chapitre '+ix,'','m/'+s+'/'+c.id);
+ /* une partie du cours en pleine page, pour la réviser sans le reste autour */
+ if(tb==='cours'&&+r[4]>0){
+  var tp=pgParts(C.html).filter(function(x){return x.t!=null}),n=+r[4],x=tp[n-1],base='page/'+s+'/'+c.id;
+  if(!x)return hdr(c.n,'',null,base)+'<div class="empty">Cette partie n’existe plus.</div>';
+  var nav=function(i,lab,cl){return i>=1&&i<=tp.length?'<a class="btn '+cl+'" href="#'+base+'/cours/'+i+'">'+lab+'</a>':'<span></span>'};
+  return hdr(htmlDoc(x.t).textContent.trim(),esc(c.n)+' · partie '+n+' sur '+tp.length,'',base)+
+   (x.r?'<p class="pgrs">'+esc(x.r)+'</p>':'')+'<div class="pgc ed ro pgfull"><div class="pb">'+x.b+'</div></div>'+
+   '<div class="pgnav">'+nav(n-1,'← Partie '+(n-1),'')+nav(n+1,'Partie '+(n+1)+' →','primary')+'</div>'+
+   '<a class="btn ghost" href="#'+base+'">Retour au sommaire</a>';
+ }
  var bar=function(tabs,tb){return '<div class="pgtabs"><div class="seg" role="tablist">'+tabs.map(function(x){return '<button role="tab" data-a="pgtab" data-v="'+x[0]+'" aria-pressed="'+(x[0]===tb)+'" aria-selected="'+(x[0]===tb)+'">'+x[1]+(x[2]?' <span class="n">'+x[2]+'</span>':'')+'</button>'}).join('')+'</div></div>';};
  var pc=s==='svt'||s==='pc'?sub(s).c:sub(s).c;
  var body=function(tb){var h='';
@@ -250,11 +260,11 @@ function vPage(){
   if(C.pgNew)h+='<section class="card" style="gap:8px"><b class="small">Une nouvelle version de ce cours est arrivée.</b><span class="small mute">Tu as modifié ton cours : je ne l’ai pas remplacé.</span><button class="btn sm" data-a="pgrepl" data-s="'+s+'" data-id="'+c.id+'" style="align-self:flex-start">Remplacer par la nouvelle version</button></section>';
   var parts=pgParts(C.html);
   if(!parts.length)h+='<div class="empty">Pas encore de cours pour ce chapitre. Écris-le toi-même, ou envoie les photos de ton cours à Claude : il arrive ici remis au propre.</div>';
-  else{var op=parts.filter(function(x){return x.t!=null}).length===1;
-   h+='<div class="pgc ed ro">'+parts.map(function(x){
+  else{var ni=0;
+   h+='<div class="pgc ed ro pgsum">'+parts.map(function(x){
     if(x.k!=null)return '<p class="kick">'+x.k+'</p>';
     if(x.x!=null)return x.x;
-    return '<details class="part"'+(op?' open':'')+'><summary><h3>'+x.t+'</h3>'+(x.r?'<span class="rs">'+esc(x.r)+'</span>':'')+'</summary><div class="pb">'+x.b+'</div></details>'}).join('')+'</div>'}
+    ni++;return '<a class="pgi" href="#page/'+s+'/'+c.id+'/cours/'+ni+'"><span class="pgn">'+ni+'</span><span class="pgt"><b>'+x.t+'</b>'+(x.r?'<span class="rs">'+esc(x.r)+'</span>':'')+'</span></a>'}).join('')+'</div>'}
   h+='<div class="acts" style="justify-content:stretch"><a class="btn wide" href="#cours/'+s+'/'+c.id+'">'+(parts.length?'Modifier mon cours':'Écrire mon cours')+'</a><button class="btn primary wide" data-a="revnow" data-s="'+s+'" data-id="'+c.id+'">Réviser ce chapitre</button></div>';
   if(parts.length)h+='<a class="btn ghost" href="#fb/'+s+'/'+c.id+'">Feuille blanche : écrire de mémoire, puis comparer</a>';
  }
