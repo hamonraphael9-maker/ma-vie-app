@@ -302,3 +302,4 @@ html[data-fx=none] *,html[data-fx=none] *::before,html[data-fx=none] *::after{an
 .pgnav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pgnav .btn{text-align:center}
 @media (min-width:860px){.pgfull,.pgnav,.pgrs{max-width:760px;width:100%;margin-left:auto;margin-right:auto}}
+.exr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.exr .btn[aria-pressed=true][data-k="1"]{background:var(--sage);color:#fff}.exr .btn[aria-pressed=true][data-k="0"]{background:var(--gold-soft);color:var(--gold-ink)}

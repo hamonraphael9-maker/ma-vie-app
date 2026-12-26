@@ -143,6 +143,9 @@ function etSi(t){var h='';
 function vMatieres(){
  var t=todayK(),G=trimAvgs(),h=hdr('Cours','Semestre '+G.n+' · Terminale générale','<a class="iconbtn" href="#recherche" aria-label="Chercher dans mes cours">'+ico('search')+'</a><button class="iconbtn acc" data-a="note" aria-label="Ajouter une note">'+ico('plus')+'</button>')+COL;
  if(!gh)h+='<section class="card" style="gap:8px"><b>Connecte la sauvegarde</b><span class="small mute">Sans elle, tes pages de révision n’arrivent pas et ton travail reste seulement sur cet appareil.</span><button class="btn primary" data-a="ghsheet">Connecter</button></section>';
+ /* exercices ratés, tous chapitres : ils attendent le prochain rappel */
+ var KO=Object.keys(E.pg||{}).map(function(i){var p=PG.p[i],c=p&&chOf(p.s,E.pg[i].ch);return c?{p:p,c:c,n:pgEx(p).ko.length}:null}).filter(function(x){return x&&x.n});
+ if(KO.length)h+='<section class="card" style="gap:4px"><div class="row"><h2 class="h2">Exercices à refaire</h2><span class="small mute">'+KO.reduce(function(a,x){return a+x.n},0)+'</span></div>'+KO.map(function(x){return '<a class="item" href="#page/'+x.p.s+'/'+x.c.id+'/eval/ko" style="min-height:44px;text-decoration:none;color:inherit"><span class="b"><span class="t">'+esc(x.c.n)+'</span><span class="small mute" style="display:block">'+esc(sub(x.p.s).n)+'</span></span><span class="pst rv">'+x.n+'</span></a>'}).join('')+'<span class="xs mute">Ils reviennent aussi dans ton prochain rappel de chaque chapitre.</span></section>';
  /* courbe de la moyenne générale, mois par mois depuis septembre */
  var y0=schoolStart(t),pts=[],d=parse(y0);while(key(d)<=t){var e=key(new Date(d.getFullYear(),d.getMonth()+1,0));var v=genAvg(y0,e);if(v!=null)pts.push([MC[d.getMonth()],v]);d.setMonth(d.getMonth()+1)}
  h+='<section class="night"><div class="row"><span class="lbl">Moyenne générale</span><span class="small mute">'+(G.prev!=null&&G.cur!=null?delta(G.cur,G.prev)+' depuis le S'+(G.n-1):'')+'</span></div>';
@@ -238,7 +241,7 @@ function pgParts(html){
 function vPage(){
  var r=R(),s=r[1],c=chOf(s,r[2]);if(!c)return hdr('Mon cours','',null,'matieres');
  var p=pageOf(s,c.id),C=E.cours[s+'|'+c.id]||{},tabs=[['cours','Cours']],nc=E.cards.filter(function(k){return k.s===s&&k.ch===c.id}),nd=dueCards(s,c.id).length;
- if(p&&(p.eval||[]).length){var pt=pgPts(p);tabs.push(['eval','Éval',pt[0]+'/'+pt[1]])}
+ if(p&&(p.eval||[]).length){var px=pgEx(p);tabs.push(['eval','Exercices',px.ko.length?String(px.ko.length):px.ok+'/'+px.tot])}
  tabs.push(['cartes','Cartes',nc.length?String(nd||nc.length):'']);
  if(p&&(p.err||[]).length)tabs.push(['err','Erreurs',String(p.err.length)]);
  var tb=tabs.some(function(x){return x[0]===r[3]})?r[3]:'cours',ix=chIdx(s,c.id);
@@ -269,16 +272,21 @@ function vPage(){
   if(parts.length)h+='<a class="btn ghost" href="#fb/'+s+'/'+c.id+'">Feuille blanche : écrire de mémoire, puis comparer</a>';
  }
  else if(tb==='eval'){
-  var G=E.pg[p.id]||{ck:{}};
-  p.eval.forEach(function(se,si){
+  var G=E.pg[p.id]||{},X=G.ex||{},px=pgEx(p),FROM={poly:'Poly',manuel:'Manuel',bac:'Sujets de bac'},fl=r[4]||'',base='#page/'+s+'/'+c.id+'/eval';
+  var fr=['poly','manuel','bac'].filter(function(k){return p.eval.some(function(se){return (se.from||'poly')===k})});
+  h+='<div class="chips">'+[['','Tout']].concat(px.ko.length?[['ko','À refaire · '+px.ko.length]]:[]).concat(fr.length>1?fr.map(function(k){return [k,FROM[k]]}):[]).map(function(x){return '<a class="chip" href="'+base+(x[0]?'/'+x[0]:'')+'" aria-pressed="'+(fl===x[0])+'" style="display:inline-flex;align-items:center;text-decoration:none">'+x[1]+'</a>'}).join('')+'</div>';
+  if(fl==='ko'&&!px.ko.length)h+='<div class="empty">Plus rien à refaire. Bravo.</div>';
+  p.eval.forEach(function(se){
+   var qs=se.q.filter(function(q){return fl==='ko'?px.ko.indexOf(q.id)>=0:!fl||(se.from||'poly')===fl});if(!qs.length)return;
    h+='<section class="card" style="gap:6px"><span class="lbl">'+esc(se.type||'Sujet')+'</span><h2 class="h2">'+esc(se.titre)+'</h2>'+(se.src&&se.src.url?'<a class="small" href="'+esc(se.src.url)+'" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700">Source : '+esc(se.src.n||'le sujet en ligne')+'</a>':'')+(se.note?'<span class="small mute">'+esc(se.note)+'</span>':'')+'</section>';
-   se.q.forEach(function(q){
-    var ks=q.ck,tot=ks.filter(function(x){return !x.g}).length,got=G.ck[q.id]||[],dn=Math.min(got.length,tot),st=!got.length?['À faire','']:dn>=Math.ceil(tot*.8)?['Su','ok']:['À revoir','rv'],j=-1;
-    h+='<article class="pq" id="q-'+esc(q.id)+'"><div class="row"><span class="small" style="font-weight:700;color:'+pc+'">'+esc(q.tag||'Question')+'</span><span class="pst '+st[1]+'" data-st="'+esc(q.id)+'">'+st[0]+'</span></div><h3>'+q.t+'</h3>';
+   qs.forEach(function(q){
+    var ks=q.ck,tot=ks.filter(function(x){return !x.g}).length,got=(G.ck||{})[q.id]||[],dn=Math.min(got.length,tot),e=X[q.id],st=!e?['À faire','']:e.k?['Réussi','ok']:['À refaire','rv'],j=-1;
+    h+='<article class="pq" id="q-'+esc(q.id)+'"><div class="row"><span class="small" style="font-weight:700;color:'+pc+'">'+esc(q.tag||'Question')+'</span><span class="pst '+st[1]+'">'+st[0]+'</span></div><h3>'+q.t+'</h3>';
     if(q.pouce)h+='<details><summary>Coup de pouce</summary><div class="pd">'+q.pouce+'</div></details>';
     h+='<details'+(got.length?' open':'')+'><summary>Points clés <span class="small mute" data-cnt="'+esc(q.id)+'">'+dn+' / '+tot+'</span></summary><ul class="pck">'+ks.map(function(x){if(x.g)return '<li class="g">'+x.g+'</li>';j++;return '<li><label><input type="checkbox" data-pk="'+esc(q.id)+'" data-i="'+j+'"'+(got.indexOf(j)>=0?' checked':'')+'><span>'+x.h+'</span></label></li>'}).join('')+'</ul>'+(got.length?'<button class="btn sm ghost" data-a="pgrst" data-id="'+esc(q.id)+'" style="align-self:flex-start;margin-top:6px">Tout décocher</button>':'')+'</details>';
     if(q.rep)h+='<details><summary>Réponse rédigée</summary><div class="pd">'+q.rep+'</div></details>';
     if(q.more)h+='<details><summary>Pour aller plus loin</summary><div class="pd">'+q.more+'</div></details>';
+    h+='<div class="exr"><button class="btn sm" data-a="exres" data-id="'+esc(q.id)+'" data-k="1" aria-pressed="'+!!(e&&e.k)+'">Réussi</button><button class="btn sm" data-a="exres" data-id="'+esc(q.id)+'" data-k="0" aria-pressed="'+!!(e&&!e.k)+'">Raté, à refaire</button></div>';
     h+='</article>'});
   });
  }
@@ -399,7 +407,7 @@ function vSeance(){
  if(!RUN||RUN.id!==id){RUN={id:id,i:0,tot:st[0][2]*60,left:st[0][2]*60,run:E.envD===t,at:Date.now(),el:0};runSave()}
  var S=sub(b.s),c=2*Math.PI*34.5,el=RUN.tot-RUN.left,mis=b.ch?lastMiss(b.s,b.ch):'';
  var h='<section class="night"><div class="top"><a class="iconbtn" href="#jour" style="background:var(--night2);color:var(--nightink)" aria-label="Retour">'+ico('back')+'</a><div class="tt"><h1 style="font-size:24px">Séance</h1><div class="small mute">'+esc((b.l==='D'?'Découverte':b.kind==='rem'?'Rappel '+b.l:b.l)+' · '+S.n)+'</div></div></div>';
- h+='<div class="small" style="color:#E8C770">Mission : '+esc(MISSION[b.l]||'Je révise sans regarder, puis je vérifie')+(mis&&b.kind!=='adhoc'?'. Reprends d’abord : '+esc(mis):'')+'</div>';
+ h+='<div class="small" style="color:#E8C770">Mission : '+esc(MISSION[b.l]||'Je révise sans regarder, puis je vérifie')+(mis&&b.kind!=='adhoc'?'. Reprends d’abord : '+esc(mis):'')+(b.ch&&pageOf(b.s,b.ch)&&pgEx(pageOf(b.s,b.ch)).ko.length&&b.kind!=='adhoc'?(mis?' et ':'. Reprends d’abord ')+'tes exercices ratés':'')+'</div>';
  if(E.envD!==t){h+='<div style="display:flex;flex-direction:column;gap:6px">'+ENV.map(function(x){return '<span class="small" style="display:flex;gap:8px;align-items:center"><span style="width:18px;height:18px;border-radius:5px;border:2px solid var(--nightmute);flex:none"></span>'+esc(x)+'</span>'}).join('')+'</div><button class="btn light" data-a="envok">C’est prêt, je lance</button></section>';return h}
  h+='<div class="timer"><svg role="img" aria-label="Temps restant" width="76" height="76" viewBox="0 0 76 76" style="flex:none"><circle cx="38" cy="38" r="34.5" fill="none" stroke="#34476B" stroke-width="7"/><circle id="tring" cx="38" cy="38" r="34.5" fill="none" stroke="#F6F1E6" stroke-width="7" stroke-linecap="round"'+(el<1?' stroke-opacity="0"':'')+' stroke-dasharray="'+(c*el/RUN.tot).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 38 38)"/><text id="tmm" x="38" y="44" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="16" font-weight="700" fill="#F6F1E6">'+mmss(RUN.left)+'</text></svg><div style="min-width:0"><div style="display:flex;gap:8px;align-items:center">'+badge(b.l,b.s,1)+'<span class="small mute">'+esc(b.t)+'</span></div><div class="big">'+esc(b.m?meth(b.m).n:b.t)+'</div><div class="small mute">Étape '+(RUN.i+1)+' sur '+st.length+' · prévu '+dur(b.min)+'</div></div></div>';
  h+='<div class="ctrls"><button class="btn" data-a="trestart">Relancer</button><button class="btn" data-a="ttoggle">'+(RUN.run&&RUN.left>0?'Pause':'Reprendre')+'</button><button class="btn" data-a="tadd">+5 min</button></div>';
@@ -407,7 +415,8 @@ function vSeance(){
  if(RUN.left<=0)h+='<div class="small" style="color:#F3C5AD">Temps écoulé. Ajoute 5 min ou passe à l’étape suivante.</div>';
  if(b.m==='cartes'&&b.ch)h+='<a class="btn light" href="#cartes/'+b.s+'/'+b.ch+'">Ouvrir mes cartes · '+dueCards(b.s,b.ch).length+' dues</a>';
  if(b.m==='blanche'&&b.ch&&(E.cours[b.s+'|'+b.ch]||{}).html)h+='<a class="btn light" href="#fb/'+b.s+'/'+b.ch+'/'+encodeURIComponent(id)+'">Faire ma feuille blanche</a>';
- var bp=b.ch&&pageOf(b.s,b.ch);if(bp)h+='<a class="btn light" href="#page/'+b.s+'/'+b.ch+'/'+((bp.eval||[]).length&&/^(R2|R3|R4|Veille|Prépa)$/.test(b.l)?'eval':'cours')+'">Ouvrir ma page de révision</a>';
+ var bp=b.ch&&pageOf(b.s,b.ch),bk=bp?pgEx(bp).ko.length:0;if(bk)h+='<a class="btn light" href="#page/'+b.s+'/'+b.ch+'/eval/ko">Refaire mes exercices ratés · '+bk+'</a>';
+ if(bp)h+='<a class="btn light" href="#page/'+b.s+'/'+b.ch+'/'+((bp.eval||[]).length&&/^(R2|R3|R4|Veille|Prépa)$/.test(b.l)?'eval':'cours')+'">Ouvrir ma page de révision</a>';
  h+='</section>';
  /* la suite de la soirée */
  var p=soir(t),k=-1;p.blocks.forEach(function(x,i){if(x.id===id)k=i});
@@ -609,6 +618,9 @@ var A={
   E.log.push({d:todayK(),at:Date.now(),s:F.s,ch:F.ch,k:'FB',kind:'fb',m:'blanche',real:min,sc:Math.max(1,Math.round(5*n/Math.max(1,tot))),miss:ms});save();
   celebrate({eyebrow:'Feuille blanche',big:n+'/'+tot,title:n===tot?'Tout retrouvé':'Bien joué',text:ms?'Mission du prochain rappel : '+ms:'',conf:n===tot?20:8});location.hash='#page/'+F.s+'/'+F.ch},
  pgtab:function(d){var r=R();location.replace('#page/'+r[1]+'/'+r[2]+'/'+d.v)},
+ exres:function(d){var r=R(),p=pageOf(r[1],r[2]);if(!p)return;var G=E.pg[p.id],X=G.ex||(G.ex={}),e=X[d.id],k=+d.k;
+  if(e&&e.k===k){delete X[d.id]}else{X[d.id]={k:k,d:todayK(),n:((e||{}).n||0)+1}}
+  save();rer();toast(k?'Bien joué':'Il revient à ton prochain rappel du chapitre')},
  pgrst:function(d){var r=R(),p=pageOf(r[1],r[2]);if(!p)return;delete E.pg[p.id].ck[d.id];save();rer()},
  pgrepl:function(d){var C=E.cours[d.s+'|'+d.id],p=pageOf(d.s,d.id);if(!C||!p)return;C.html=pgHtml(p);C.pgh=hsh(C.html);C.mod=Date.now();delete C.pgNew;save();rer();toast('Cours remplacé')},
  setsave:function(){var S=E.set;S.soir=val('ss')||'17:00';S.diner=val('sd');S.fin=val('sf')||'21:30';var o=num(val('so'));if(o!=null)S.obj=o;S.pomo=+val('sp')||60;S.pmin=+val('spm')||15;S.cap=+val('sc')||180;S.recomp=val('sr');S.ret=+val('sret')||.9;S.newMax=+val('snew')||20;save();closeSheet();rer();toast('Enregistré')},
@@ -775,6 +787,4 @@ function pgCheck(k){
  var Q=null;p.eval.forEach(function(se){se.q.forEach(function(x){if(x.id===q)Q=x})});if(!Q)return;
  var tot=Q.ck.filter(function(x){return !x.g}).length,n=(G.ck[q]||[]).length,c=document.querySelector('[data-cnt="'+q+'"]'),st=document.querySelector('[data-st="'+q+'"]');
  if(c)c.textContent=n+' / '+tot;
- if(st){var o=!n?['À faire','']:n>=Math.ceil(tot*.8)?['Su','ok']:['À revoir','rv'];st.textContent=o[0];st.className='pst '+o[1]}
- var pt=pgPts(p),tn=document.querySelector('[data-v=eval] .n');if(tn)tn.textContent=pt[0]+'/'+pt[1];
 }

@@ -335,4 +335,6 @@ function pgApply(){
 }
 function pageOf(s,ch){var id=Object.keys(E.pg||{}).filter(function(i){return E.pg[i].ch===ch&&PG.p[i]&&PG.p[i].s===s})[0];return id?PG.p[id]:null}
 /* points clés de la page : cochés / total */
+/* banque d'exercices : E.pg[id].ex[qid] = {k:1 réussi | 0 raté, d:jour, n:essais} */
+function pgEx(p){var X=(E.pg[p.id]||{}).ex||{},o={tot:0,ok:0,ko:[]};(p.eval||[]).forEach(function(se){se.q.forEach(function(q){o.tot++;var e=X[q.id];if(e&&e.k)o.ok++;else if(e)o.ko.push(q.id)})});return o}
 function pgPts(p){var G=E.pg[p.id]||{ck:{}},n=0,d=0;(p.eval||[]).forEach(function(se){se.q.forEach(function(q){var t=q.ck.filter(function(x){return !x.g}).length;n+=t;d+=Math.min(t,(G.ck[q.id]||[]).length)})});return [d,n]}
