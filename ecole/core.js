@@ -89,7 +89,7 @@ function ascend(){try{var a=JSON.parse(localStorage.getItem(LSA)||'null');if(a&&
 function ascSync(){
  if(!gh)return Promise.resolve();
  return ghReq('GET','data/state.json',null,true).then(function(r){return r.ok?r.json():null}).then(function(s){
-  if(!s||!s.tasks)return;var o=JSON.stringify({tasks:s.tasks});if(o===localStorage.getItem(LSAC))return;
+  if(!s||!s.tasks)return;var o=JSON.stringify({tasks:s.tasks,vacw:s.vacw||{}});if(o===localStorage.getItem(LSAC))return;
   try{localStorage.setItem(LSAC,o)}catch(e){}render();
  }).catch(function(){});
 }
@@ -205,7 +205,13 @@ function fixedOn(d){
 }
 /* parité de la semaine, pour les cours une semaine sur deux */
 function wkPar(d){return ((Math.floor(diffD('2024-01-01',mondayOf(d))/7)%2)+2)%2}
-function edtOn(d){var w=parse(d).getDay(),q=wkPar(d);return E.edt.filter(function(c){return c.w===w&&(c.p==null||c.p===q)}).sort(function(a,b){return a.a<b.a?-1:1})}
+/* vacances : les semaines marquées dans Ascend (vacw, clé = lundi) n'ont pas de cours */
+function vacOn(d){var a=ascend();return !!(a&&a.vacw&&a.vacw[mondayOf(d)])}
+/* tâches École d'Ascend d'un jour, avec la page de révision qu'elles citent */
+function ascToday(d){var a=ascend();return (a&&a.tasks||[]).filter(function(x){return x.date===d&&x.cat==='ecole'}).sort(function(p,q){return (p.time||'99')<(q.time||'99')?-1:1}).map(function(x){
+ var pg=null;Object.keys(PG.p).forEach(function(id){var p=PG.p[id];if(!pg&&E.pg[id]&&E.pg[id].ch&&(p.keys||[]).some(function(k){return new RegExp('(^|[^\\w])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^\\w]|$)','i').test(x.title||'')}))pg={s:p.s,ch:E.pg[id].ch}});
+ return {t:x.title,tm:x.time||'',dn:!!x.done,s:ascSubj(x.title||''),pg:pg}})}
+function edtOn(d){if(vacOn(d))return [];var w=parse(d).getDay(),q=wkPar(d);return E.edt.filter(function(c){return c.w===w&&(c.p==null||c.p===q)}).sort(function(a,b){return a.a<b.a?-1:1})}
 function soir(d){
  d=d||todayK();var bl=[];
  evBlocks(d).forEach(function(e){var v=addD(e.d,-1)===d;bl.push({id:'p:'+e.id+':'+d,ref:e,kind:'ev',s:e.s,ch:e.ch,l:isDev(e)?'Devoir':v?'Veille':'Prépa',t:isDev(e)?e.t:(v?'Veille · ':'')+e.t,min:e.plan[d]+(E.add['p:'+e.id+':'+d]||0),dn:!!(e.pd&&e.pd[d]),m:evMeth(e,v),urg:diffD(d,e.d)<=2,due:e.d})});
