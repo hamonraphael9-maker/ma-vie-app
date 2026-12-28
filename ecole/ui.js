@@ -268,7 +268,7 @@ function vPage(){
  tabs.push(['cartes','Cartes',nc.length?String(nd||nc.length):'']);
  if(p&&(p.err||[]).length)tabs.push(['err','Erreurs',String(p.err.length)]);
  var tb=tabs.some(function(x){return x[0]===r[3]})?r[3]:'cours',ix=chIdx(s,c.id);
- var h=hdr(c.n,esc(sub(s).n)+(c.sh&&s==='pc'?' · '+esc(c.sh):' · chapitre '+ix),claudeUrl(s)?'<button class="btn sm" data-a="askclaude" data-s="'+s+'" data-id="'+c.id+'" style="margin-left:auto;flex:none">Demander à Claude</button>':'','m/'+s+'/'+c.id);
+ var h=hdr(c.n,esc(sub(s).n)+(c.sh&&s==='pc'?' · '+esc(c.sh):' · chapitre '+ix),claudeUrl(s)?'<button class="btn sm" data-a="askclaude" data-s="'+s+'" data-id="'+c.id+'" style="margin-left:auto;flex:none" aria-label="Demander à Claude">Claude</button>':'','m/'+s+'/'+c.id);
  /* une partie du cours en pleine page, pour la réviser sans le reste autour */
  if(tb==='cours'&&+r[4]>0){
   var tp=pgParts(C.html).filter(function(x){return x.t!=null}),n=+r[4],x=tp[n-1],base='page/'+s+'/'+c.id;
