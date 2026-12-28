@@ -160,15 +160,23 @@ function vMatieres(){
  if(!wide())h+=etSi(t);
  return h;
 }
+/* physique-chimie : les chapitres P… d'un côté, C… de l'autre, chacun dans l'ordre */
+function chGroups(s,chs){
+ var re=/^([PC])\s*(\d+)$/i,m=function(c){return re.exec((c.sh||'').trim())};
+ if(s!=='pc'||!chs.some(m))return [{t:'',l:chs}];
+ var by=function(L){return L.sort(function(a,b){return +m(a)[2]-+m(b)[2]})};
+ var P=by(chs.filter(function(c){var x=m(c);return x&&x[1].toUpperCase()==='P'})),C=by(chs.filter(function(c){var x=m(c);return x&&x[1].toUpperCase()==='C'})),O=chs.filter(function(c){return !m(c)});
+ return [{t:'Physique',l:P},{t:'Chimie',l:C},{t:'Autres chapitres',l:O}].filter(function(g){return g.l.length});
+}
 function vMatiere(){
  var r=R(),s=r[1],S=sub(s),chs=E.ch[s]||[],t=todayK();
- var cid=r[2]||ui.chSel[s]||(chs.filter(function(c){return c.st==='cours'||c.st==='revoir'})[0]||chs[0]||{}).id;if(r[2]){ui.chSel[s]=r[2]}
+ var cid=r[2]||ui.chSel[s]||(function(L){return L.filter(function(c){return c.st==='cours'||c.st==='revoir'})[0]||L[0]||{}})([].concat.apply([],chGroups(s,chs).map(function(g){return g.l}))).id;if(r[2]){ui.chSel[s]=r[2]}
  var A=trimAvgs(s),h=hdr(S.n,(S.spe?'Spécialité':'Tronc commun')+(A.cur!=null?' · moyenne '+nf(A.cur):''),'',PARENT.m)+COL;
  var tr=trimRange(A.n,t),gs=E.notes.filter(function(g){return g.s===s&&g.d>=tr[0]&&g.d<=tr[1]}).sort(function(a,b){return a.d<b.d?-1:1}),cl=gs.filter(function(g){return num(g.cl)!=null});
  h+='<section class="card"><div class="row"><span class="lbl">Mes notes ce semestre</span>'+(cl.length?'<span class="small mute">classe : '+nf(cl.reduce(function(p,g){return p+num(g.cl)/(g.on||20)*20},0)/cl.length)+'</span>':'')+'</div>';
  h+=gs.length?'<div class="gbars">'+gs.map(function(g){var v=g.v/(g.on||20)*20;return '<button class="gbar" data-a="note" data-id="'+g.id+'" style="border:0;background:none;font:inherit;color:inherit;padding:0" aria-label="'+esc(nf(g.v)+' sur '+(g.on||20)+', '+dShort(g.d))+'"><i style="height:'+(v/20*80)+'%;background:'+S.c+'"></i><b class="small">'+nf(g.v)+(g.on&&g.on!==20?'/'+g.on:'')+'</b></button>'}).join('')+'</div>':'<div class="empty">Pas encore de note ce trimestre.</div>';
  h+='<button class="btn sm ghost" data-a="note" data-s="'+s+'" style="align-self:flex-start">+ Note</button></section>';
- h+='<section class="card"><div class="row"><h2 class="h2">Programme</h2><span class="small mute">'+chs.filter(function(c){return c.st==='ok'}).length+' sur '+chs.length+' maîtrisé'+(chs.filter(function(c){return c.st==='ok'}).length>1?'s':'')+'</span></div><div class="chgrid">'+chs.map(function(c,i){return '<button class="chb st-'+(c.st||'')+'" data-a="chsel" data-s="'+s+'" data-id="'+c.id+'" aria-pressed="'+(c.id===cid)+'" aria-label="Chapitre '+(i+1)+' : '+esc(c.n)+'"><b>'+(i+1)+'</b><span>'+esc(c.sh||c.n)+'</span></button>'}).join('')+'<button class="chb add" data-a="chedit" data-s="'+s+'" aria-label="Ajouter un chapitre"><b>+</b><span>Chapitre</span></button></div><div class="legend"><span><i class="st-ok"></i>maîtrisé</span><span><i class="st-revoir"></i>à revoir</span><span><i class="st-cours"></i>en cours</span><span><i class="st-"></i>pas vu</span></div></section>';
+ h+='<section class="card"><div class="row"><h2 class="h2">Programme</h2><span class="small mute">'+chs.filter(function(c){return c.st==='ok'}).length+' sur '+chs.length+' maîtrisé'+(chs.filter(function(c){return c.st==='ok'}).length>1?'s':'')+'</span></div><div class="chgrid">'+chGroups(s,chs).map(function(G){return (G.t?'<span class="chgt">'+G.t+'</span>':'')+G.l.map(function(c){var i=chs.indexOf(c),k=G.t?c.sh:String(i+1);return '<button class="chb st-'+(c.st||'')+'" data-a="chsel" data-s="'+s+'" data-id="'+c.id+'" aria-pressed="'+(c.id===cid)+'" aria-label="Chapitre '+esc(k)+' : '+esc(c.n)+'"><b>'+esc(k)+'</b><span'+(G.t?' class="cl2"':'')+'>'+esc(G.t?c.n:(c.sh||c.n))+'</span></button>'}).join('')}).join('')+'<button class="chb add" data-a="chedit" data-s="'+s+'" aria-label="Ajouter un chapitre"><b>+</b><span>Chapitre</span></button></div><div class="legend"><span><i class="st-ok"></i>maîtrisé</span><span><i class="st-revoir"></i>à revoir</span><span><i class="st-cours"></i>en cours</span><span><i class="st-"></i>pas vu</span></div></section>';
  h+='<a class="btn" href="#cahier/'+s+'">Mon cahier de '+esc(S.n)+'</a>';
  var c=chOf(s,cid);if(!c)return h;h+=COL;
  var C=E.cours[s+'|'+c.id]||{},ev=E.ev.filter(function(e){return e.s===s&&e.ch===c.id&&e.d>=t}).sort(function(a,b){return a.d<b.d?-1:1})[0];
@@ -177,7 +185,7 @@ function vMatiere(){
  E.ev.filter(function(e){return e.s===s&&e.ch===c.id}).forEach(function(e){var v=addD(e.d,-1);if(e.plan&&e.plan[v])steps.push({d:v,k:'Veille',t:'Révision avant : '+e.t,dn:!!(e.pd&&e.pd[v])})});
  steps.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});
  var hard=E.rem.filter(function(x){return x.s===s&&x.ch===c.id&&x.sc&&x.sc<=2}).pop();
- h+='<section class="card"><div class="row"><span class="lbl">Chapitre '+chIdx(s,c.id)+(C0(s,c.id)?' · maîtrisé à '+mastery(s,c.id)+' %':'')+(ev?' · '+(ev.ty==='DS'?'DS':'évaluation')+' '+dRel(ev.d):'')+'</span><button class="iconbtn" style="width:36px;height:36px" data-a="chedit" data-s="'+s+'" data-id="'+c.id+'" aria-label="Modifier le chapitre"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px">'+IC.pen+'</svg></button></div><div class="big">'+esc(c.n)+'</div>';
+ h+='<section class="card"><div class="row"><span class="lbl">'+(s==='pc'&&c.sh?esc(c.sh):'Chapitre '+chIdx(s,c.id))+(C0(s,c.id)?' · maîtrisé à '+mastery(s,c.id)+' %':'')+(ev?' · '+(ev.ty==='DS'?'DS':'évaluation')+' '+dRel(ev.d):'')+'</span><button class="iconbtn" style="width:36px;height:36px" data-a="chedit" data-s="'+s+'" data-id="'+c.id+'" aria-label="Modifier le chapitre"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px">'+IC.pen+'</svg></button></div><div class="big">'+esc(c.n)+'</div>';
  h+=steps.length?'<div class="tline">'+steps.map(function(x){var col=x.k==='Cours'?'var(--track)':x.k==='Veille'?'var(--night)':S.c;return '<div class="tl"'+(x.id?' data-a="editrem" data-id="'+x.id+'" role="button" tabindex="0"':'')+'><span class="dt'+(x.dn?'':' todo')+'" style="'+(x.dn?'background:'+col+';color:'+(x.k==='Cours'?'var(--ink)':'#fff'):'')+'">'+(x.k==='Cours'?ico('check').replace('class="i"','class="i" style="width:16px;height:16px"'):esc(x.k==='Veille'?'Vei':x.k))+'</span><div style="flex:1;min-width:0"><div class="row"><b class="small">'+esc(x.k==='Veille'?'Veille de l’éval.':x.k)+'</b><span class="xs mute">'+esc(dShort(x.d))+'</span></div><div class="small mute">'+esc(x.t)+'</div></div></div>'}).join('')+'</div>':'<div class="empty">Pas encore de cours noté. Coche le cours dans Ce soir (ou touche « J’ai eu cours ») : la Découverte et les rappels R1 à R4 se placent tout seuls.</div>';
  if(hard)h+='<div class="small" style="background:var(--gold-soft);color:var(--gold-ink);border-radius:12px;padding:10px 12px">Au '+esc(hard.k)+', tu t’es noté '+hard.sc+'/5'+(ev?' : la veille de l’évaluation sert à reprendre ce qui manquait.':' : un rappel en plus revient 2 jours après.')+(hard.miss?' Il te manquait : '+esc(hard.miss)+'.':'')+'</div>';
  h+='<div class="acts" style="justify-content:stretch"><button class="btn wide" data-a="course" data-s="'+s+'" data-id="'+c.id+'">J’ai eu cours</button><button class="btn primary wide" data-a="revnow" data-s="'+s+'" data-id="'+c.id+'">Réviser maintenant</button></div><a class="btn ghost" href="#page/'+s+'/'+c.id+'">Mon cours'+((C.docs||[]).length?' · '+C.docs.length+' document'+(C.docs.length>1?'s':''):'')+'</a></section>';
@@ -209,7 +217,7 @@ function vCours(){
  var mk='Cours du '+dLong(t);if(C.html&&(C.dates||[]).indexOf(t)>=0&&C.html.indexOf(mk)<0){C.html+='<p class="cdate">'+esc(mk)+'</p><p><br></p>';save()}
  var html=(C.html||'').replace(/<img data-img="([^"]+)"[^>]*>/g,function(m,id){return '<img data-img="'+id+'" src="'+(IMG[id]||'')+'" alt="Photo du cours">'});
  var chs=E.ch[s]||[],ix=chIdx(s,c.id),pv=chs[ix-2],nx=chs[ix];
- var h=hdr(c.n,esc(sub(s).n)+' · chapitre '+ix,'<span class="small mute" id="saved"></span>','page/'+s+'/'+c.id);
+ var h=hdr(c.n,esc(sub(s).n)+(c.sh&&s==='pc'?' · '+esc(c.sh):' · chapitre '+ix),'<span class="small mute" id="saved"></span>','page/'+s+'/'+c.id);
  var hs=[].map.call(htmlDoc(C.html).querySelectorAll('h3,h4'),function(e){return [e.tagName,e.textContent.trim()]}),n3=0,n4=0,RO=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
  if(hs.length>1)h+='<details class="card toc nopr"><summary class="h2">Sommaire</summary>'+hs.map(function(x,i){var lab=x[0]==='H3'?(RO[n3++]||n3)+'. ':(n4=(x[0]==='H4'&&i&&hs[i-1][0]==='H3'?1:n4+1))+'. ';if(x[0]==='H3')n4=0;return '<button data-a="toc" data-i="'+i+'" class="'+(x[0]==='H4'?'sub':'')+'">'+esc(lab+x[1])+'</button>'}).join('')+'</details>';
  var tb=[['h3','Partie','I.'],['h4','Sous-partie','1.'],['bold','Gras','<b>G</b>'],['mark','Surligner','<span style="background:var(--gold-soft);padding:0 4px;border-radius:3px">S</span>'],['ul','Liste',ico('list')],['def','Définition','Déf'],['prop','Propriété ou formule','Prop'],['ex','Exemple','Ex'],['key','À retenir',ico('star')],['photo','Photo ou schéma',ico('img')],['date','Date du cours',ico('cal')]];
@@ -245,7 +253,7 @@ function vPage(){
  tabs.push(['cartes','Cartes',nc.length?String(nd||nc.length):'']);
  if(p&&(p.err||[]).length)tabs.push(['err','Erreurs',String(p.err.length)]);
  var tb=tabs.some(function(x){return x[0]===r[3]})?r[3]:'cours',ix=chIdx(s,c.id);
- var h=hdr(c.n,esc(sub(s).n)+' · chapitre '+ix,'','m/'+s+'/'+c.id);
+ var h=hdr(c.n,esc(sub(s).n)+(c.sh&&s==='pc'?' · '+esc(c.sh):' · chapitre '+ix),'','m/'+s+'/'+c.id);
  /* une partie du cours en pleine page, pour la réviser sans le reste autour */
  if(tb==='cours'&&+r[4]>0){
   var tp=pgParts(C.html).filter(function(x){return x.t!=null}),n=+r[4],x=tp[n-1],base='page/'+s+'/'+c.id;

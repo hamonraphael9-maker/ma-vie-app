@@ -142,7 +142,7 @@ window.addEventListener('online',function(){if(ghDirty)ghSoon()});
 var sub=function(id){return SUBJ.filter(function(s){return s.id===id})[0]||SUBJ[0]};
 var chOf=function(s,id){return (E.ch[s]||[]).filter(function(c){return c.id===id})[0]||null};
 var chIdx=function(s,id){var a=E.ch[s]||[];for(var i=0;i<a.length;i++)if(a[i].id===id)return i+1;return 0};
-var chName=function(s,id){var c=chOf(s,id);return c?'Chapitre '+chIdx(s,id)+(c.sh?' · '+c.sh:''):''};
+var chName=function(s,id){var c=chOf(s,id);return c?(s==='pc'&&/^[PC]\s*\d+$/i.test(c.sh||'')?c.sh:'Chapitre '+chIdx(s,id)+(c.sh?' · '+c.sh:'')):''};
 var meths=function(){return METH.concat(E.meth||[])};
 var meth=function(id){return meths().filter(function(m){return m.id===id})[0]||METH[0]};
 var evOf=function(id){return E.ev.filter(function(x){return x.id===id})[0]};

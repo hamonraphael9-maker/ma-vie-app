@@ -303,3 +303,5 @@ html[data-fx=none] *,html[data-fx=none] *::before,html[data-fx=none] *::after{an
 .pgnav .btn{text-align:center}
 @media (min-width:860px){.pgfull,.pgnav,.pgrs{max-width:760px;width:100%;margin-left:auto;margin-right:auto}}
 .exr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.exr .btn[aria-pressed=true][data-k="1"]{background:var(--sage);color:#fff}.exr .btn[aria-pressed=true][data-k="0"]{background:var(--gold-soft);color:var(--gold-ink)}
+.chgt{grid-column:1/-1;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-top:4px}
+.chb .cl2{overflow-wrap:anywhere;hyphens:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center}
