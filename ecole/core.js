@@ -287,7 +287,8 @@ function schoolStart(k){var d=parse(k||todayK()),y=d.getMonth()>=8?d.getFullYear
 var S1END='03-07';
 function trimOf(k){var y=+schoolStart(k).slice(0,4);return k<=(y+1)+'-'+S1END?1:2}
 function trimRange(n,k){var y=+schoolStart(k).slice(0,4);return n===1?[y+'-09-01',(y+1)+'-'+S1END]:[(y+1)+'-03-08',(y+1)+'-08-31']}
-function avgOf(list){var s=0,c=0;list.forEach(function(g){var co=g.co||1;s+=g.v/(g.on||20)*20*co;c+=co});return c?s/c:null}
+/* comme au lycée : le barème compte dans le poids (une note sur 10 coef 1 pèse comme un coef 0,5) */
+function avgOf(list){var s=0,c=0;list.forEach(function(g){var on=g.on||20,co=(g.co||1)*on/20;s+=g.v/on*20*co;c+=co});return c?s/c:null}
 function subjAvg(s,a,b,extra){return avgOf(E.notes.filter(function(g){return g.s===s&&(!a||g.d>=a)&&(!b||g.d<=b)}).concat(extra&&extra.s===s?[extra]:[]))}
 function genAvg(a,b,extra){var v=[];SUBJ.forEach(function(s){var x=subjAvg(s.id,a,b,extra);if(x!=null)v.push(x)});return v.length?v.reduce(function(p,q){return p+q},0)/v.length:null}
 function trimAvgs(s){var t=todayK(),n=trimOf(t),r=trimRange(n,t),p=n>1?trimRange(n-1,t):null;var f=s?function(a,b){return subjAvg(s,a,b)}:genAvg;return {n:n,cur:f(r[0],r[1]),prev:p?f(p[0],p[1]):null,year:f(schoolStart(t),null)}}
