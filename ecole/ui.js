@@ -285,16 +285,16 @@ function vPage(){
   if(parts.length)h+='<a class="btn ghost" href="#fb/'+s+'/'+c.id+'">Feuille blanche : écrire de mémoire, puis comparer</a>';
  }
  else if(tb==='eval'){
-  var G=E.pg[p.id]||{},X=G.ex||{},px=pgEx(p),FROM={poly:'Poly',manuel:'Manuel',bac:'Sujets de bac'},fl=r[4]||'',base='#page/'+s+'/'+c.id+'/eval';
-  var fr=['poly','manuel','bac'].filter(function(k){return p.eval.some(function(se){return (se.from||'poly')===k})});
-  h+='<div class="chips">'+[['','Tout']].concat(px.ko.length?[['ko','À refaire · '+px.ko.length]]:[]).concat(fr.length>1?fr.map(function(k){return [k,FROM[k]]}):[]).map(function(x){return '<a class="chip" href="'+base+(x[0]?'/'+x[0]:'')+'" aria-pressed="'+(fl===x[0])+'" style="display:inline-flex;align-items:center;text-decoration:none">'+x[1]+'</a>'}).join('')+'</div>';
+  var G=E.pg[p.id]||{},X=G.ex||{},px=pgEx(p),fl=r[4]||'',base='#page/'+s+'/'+c.id+'/eval';
+  var fr=Object.keys(QTY).filter(function(k){return p.eval.some(function(se){return se.q.some(function(q){return qTy(se,q)===k})})});
+  h+='<div class="chips">'+[['','Tout']].concat(px.ko.length?[['ko','À refaire · '+px.ko.length]]:[]).concat(fr.length>1?fr.map(function(k){return [k,QTY[k]]}):[]).map(function(x){return '<a class="chip" href="'+base+(x[0]?'/'+x[0]:'')+'" aria-pressed="'+(fl===x[0])+'" style="display:inline-flex;align-items:center;text-decoration:none">'+x[1]+'</a>'}).join('')+'</div>';
   if(fl==='ko'&&!px.ko.length)h+='<div class="empty">Plus rien à refaire. Bravo.</div>';
   p.eval.forEach(function(se){
-   var qs=se.q.filter(function(q){return fl==='ko'?px.ko.indexOf(q.id)>=0:!fl||(se.from||'poly')===fl});if(!qs.length)return;
+   var qs=se.q.filter(function(q){return fl==='ko'?px.ko.indexOf(q.id)>=0:!fl||qTy(se,q)===fl});if(!qs.length)return;
    h+='<section class="card" style="gap:6px"><span class="lbl">'+esc(se.type||'Sujet')+'</span><h2 class="h2">'+esc(se.titre)+'</h2>'+(se.src&&se.src.url?'<a class="small" href="'+esc(se.src.url)+'" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700">Source : '+esc(se.src.n||'le sujet en ligne')+'</a>':'')+(se.note?'<span class="small mute">'+esc(se.note)+'</span>':'')+'</section>';
    qs.forEach(function(q){
     var ks=q.ck,tot=ks.filter(function(x){return !x.g}).length,got=(G.ck||{})[q.id]||[],dn=Math.min(got.length,tot),e=X[q.id],st=!e?['À faire','']:e.k?['Réussi','ok']:['À refaire','rv'],j=-1;
-    h+='<article class="pq" id="q-'+esc(q.id)+'"><div class="row"><span class="small" style="font-weight:700;color:'+pc+'">'+esc(q.tag||'Question')+'</span><span class="pst '+st[1]+'">'+st[0]+'</span></div><h3>'+q.t+'</h3>';
+    h+='<article class="pq" id="q-'+esc(q.id)+'"><div class="row"><span class="small" style="font-weight:700;color:'+pc+'">'+esc(q.tag||'Question')+'</span><span style="display:flex;gap:6px"><span class="pst" style="background:transparent;border:1px solid var(--line);color:var(--mute)">'+QTY[qTy(se,q)]+'</span><span class="pst '+st[1]+'">'+st[0]+'</span></span></div><h3>'+q.t+'</h3>';
     if(q.pouce)h+='<details><summary>Coup de pouce</summary><div class="pd">'+q.pouce+'</div></details>';
     h+='<details'+(got.length?' open':'')+'><summary>Points clés <span class="small mute" data-cnt="'+esc(q.id)+'">'+dn+' / '+tot+'</span></summary><ul class="pck">'+ks.map(function(x){if(x.g)return '<li class="g">'+x.g+'</li>';j++;return '<li><label><input type="checkbox" data-pk="'+esc(q.id)+'" data-i="'+j+'"'+(got.indexOf(j)>=0?' checked':'')+'><span>'+x.h+'</span></label></li>'}).join('')+'</ul>'+(got.length?'<button class="btn sm ghost" data-a="pgrst" data-id="'+esc(q.id)+'" style="align-self:flex-start;margin-top:6px">Tout décocher</button>':'')+'</details>';
     if(q.rep)h+='<details><summary>Réponse rédigée</summary><div class="pd">'+q.rep+'</div></details>';
