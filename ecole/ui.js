@@ -458,7 +458,7 @@ function cardFront(c,show){
  if(c.ty==='trou'){var w=c.q.split(/\s+/);return '<div class="q">'+w.map(function(x,i){return (c.hid||{})[i]?(show?'<u style="color:var(--acc)">'+esc(x)+'</u>':'<span style="letter-spacing:2px">____</span>'):esc(x)}).join(' ')+'</div>'}
  if(c.ty==='qcm'){var Q=ui.cs;if(!Q.opt||Q.opt._id!==c.id){Q.opt=shuffle([c.a].concat(c.w||[]));Q.opt._id=c.id;Q.pick=null}
   return '<div class="q">'+esc(c.q)+'</div><div style="display:flex;flex-direction:column;gap:6px;width:100%">'+Q.opt.map(function(o,i){var ok=o===c.a,bg=show?(ok?'var(--sage);color:#fff':Q.pick===i?'var(--terra);color:#fff':'var(--track)'):'var(--track)';return '<button class="btn" data-a="qpick" data-i="'+i+'" style="justify-content:flex-start;text-align:left;background:'+bg+'"'+(show?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>'}
- return '<div class="q">'+esc(c.q)+'</div>'+(show?'<div class="lbl" style="margin-top:6px">Réponse</div><div class="ca" style="font-size:17px">'+(c.ah||esc(c.a))+'</div>':'');
+ return '<div class="q">'+esc(c.q)+'</div>'+(show&&ui.cs&&ui.cs.typed?'<div class="lbl" style="margin-top:6px">Ta réponse</div><div class="small" style="white-space:pre-wrap;background:var(--track);border-radius:10px;padding:8px 10px;width:100%;text-align:left">'+esc(ui.cs.typed)+'</div>':'')+(show?'<div class="lbl" style="margin-top:6px">Réponse</div><div class="ca" style="font-size:17px">'+(c.ah||esc(c.a))+'</div>':'');
 }
 function ivTxt(n){return n<30?n+' j':n<365?Math.round(n/30)+' mois':(Math.round(n/36.5)/10+' an').replace('.',',')}
 function deckN(s,ch){var d=dueCards(s,ch),n=d.filter(function(c){return !c.reps}).length;return [n,d.length-n]}
@@ -485,7 +485,7 @@ function vCartes(){
  var c=E.cards.filter(function(x){return x.id===Q.queue[Q.pos]})[0];if(!c){Q.pos++;return vCartes()}
  var stt=Q.missed[c.id]?'ratée tout à l’heure':!c.reps?'nouvelle':c.lapses&&c.iv<=2?'fragile':'à revoir';
  h+='<div><div class="row"><b class="small">Carte '+(Q.pos+1)+' sur '+Q.queue.length+'</b><span class="xs mute">'+esc(sub(c.s).ab)+' · '+({q:'Question',trou:'Texte à trous',sch:'Schéma',qcm:'QCM'})[c.ty]+' · '+stt+'</span></div><div class="prog" style="margin-top:6px"><i style="width:'+Math.round(Q.pos*100/Q.queue.length)+'%"></i></div></div>';
- h+='<section class="flash'+(Q.show?' flip':'')+'">'+cardFront(c,Q.show)+(Q.show||c.ty==='qcm'?'':'<span class="small mute">Réponds dans ta tête, puis retourne la carte.</span>')+'</section>';
+ h+='<section class="flash'+(Q.show?' flip':'')+'">'+cardFront(c,Q.show)+(Q.show||c.ty==='qcm'?'':'<textarea class="input" id="cans" rows="3" placeholder="Écris ta réponse (ou réponds dans ta tête), puis retourne la carte" style="width:100%">'+esc(Q.typed||'')+'</textarea>')+'</section>';
  if(Q.show){var o=fAll(c),mis=Q.missed[c.id];
   h+='<div class="rate" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+[[1,'À revoir','à la fin','color:var(--terra)'],[2,'Difficile'],[3,'Bien',0,'background:var(--acc);color:var(--on-acc)'],[4,'Facile']].map(function(b){return '<button data-a="cgrade" data-g="'+b[0]+'" style="'+(b[3]||'')+'"><b>'+b[1]+'</b>'+(b[2]||(mis?'demain':ivTxt(o[b[0]].iv)))+'</button>'}).join('')+'</div>'}
  else if(c.ty!=='qcm')h+='<button class="btn primary" data-a="creveal" style="min-height:52px">Voir la réponse</button>';
@@ -726,10 +726,10 @@ var A={
   var p=soir(t),all=p.work.length&&!p.cur;celebrate({eyebrow:'Séance terminée · '+dur(real),big:'✓',title:b.t,text:p.cur?'Ensuite : '+p.cur.t+' à '+thm(p.cur.a)+'.':all&&E.set.recomp?'Soirée finie. Récompense : '+E.set.recomp+'.':'Ta soirée de travail est finie.',conf:p.cur?14:40});
   location.hash=all?'#bilan':'#jour'},
  /* cartes */
- creveal:function(){ui.cs.show=true;rer()},
+ creveal:function(){var t=$('#cans');ui.cs.typed=t?t.value.trim():'';ui.cs.show=true;rer()},
  cgrade:function(d){var Q=ui.cs,g=+d.g,id=Q.queue[Q.pos],c=E.cards.filter(function(x){return x.id===id})[0];
   if(!Q.missed[id]){cardGrade(c,g);E.cr[todayK()]=(E.cr[todayK()]||0)+1;if(g===1)Q.missed[id]=1;else Q.ok++}
-  if(g===1)Q.queue.push(id);Q.pos++;Q.show=false;save();rer();
+  if(g===1)Q.queue.push(id);Q.pos++;Q.show=false;Q.typed='';save();rer();
   if(Q.pos>=Q.queue.length&&fxMode()!=='none')celebrate({eyebrow:'Cartes',big:Q.ok+'/'+Q.queue.filter(function(x,i,a){return a.indexOf(x)===i}).length,title:'Séance de cartes finie',conf:20})},
  csrestart:function(){ui.cs=null;rer()},
  /* cahier */
