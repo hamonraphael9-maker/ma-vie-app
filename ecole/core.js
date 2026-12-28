@@ -85,11 +85,12 @@ function imgSave(){try{localStorage.setItem(LSI,JSON.stringify(IMG))}catch(e){to
 /* Ascend : réglages (animations, thème) et rendez-vous du jour */
 /* données d'Ascend : celles du même navigateur, sinon la copie lue dans la sauvegarde (appli école installée à part) */
 var LSAC='ecole-asc-v1';
-function ascend(){try{var a=JSON.parse(localStorage.getItem(LSA)||'null');if(a&&a.tasks)return a;return JSON.parse(localStorage.getItem(LSAC)||'null')}catch(e){return null}}
+/* Ascend : la copie la plus récente entre celle de cet appareil et la sauvegarde (une vieille copie restée sur un appareil ne doit pas masquer le plan à jour) */
+function ascend(){try{var a=JSON.parse(localStorage.getItem(LSA)||'null'),c=JSON.parse(localStorage.getItem(LSAC)||'null');if(a&&!a.tasks)a=null;if(c&&!c.tasks)c=null;if(a&&c)return (a.at||0)>(c.at||0)?a:c;return a||c}catch(e){return null}}
 function ascSync(){
  if(!gh)return Promise.resolve();
  return ghReq('GET','data/state.json',null,true).then(function(r){return r.ok?r.json():null}).then(function(s){
-  if(!s||!s.tasks)return;var o=JSON.stringify({tasks:s.tasks,vacw:s.vacw||{}});if(o===localStorage.getItem(LSAC)){if(ascEvals()){save();render()}return}
+  if(!s||!s.tasks)return;var o=JSON.stringify({tasks:s.tasks,vacw:s.vacw||{},at:s.at||0});if(o===localStorage.getItem(LSAC)){if(ascEvals()){save();render()}return}
   try{localStorage.setItem(LSAC,o)}catch(e){}if(ascEvals())save();render();
  }).catch(function(){});
 }
