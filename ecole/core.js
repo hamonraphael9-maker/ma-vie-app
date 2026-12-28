@@ -305,6 +305,7 @@ function celebrate(o){
    et les cartes dans le paquet du chapitre. */
 var LSP='ecole-pg-v1',PG={idx:[],p:{}};
 try{PG=JSON.parse(localStorage.getItem(LSP)||'null')||PG}catch(e){}
+function claudeUrl(s){var u=(PG.claude||{})[s];return typeof u==='string'&&/^https:\/\/claude\.ai\//.test(u)?u:''}
 function pgSave(){try{localStorage.setItem(LSP,JSON.stringify(PG))}catch(e){}}
 var nrm=function(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()};
 function hsh(s){s=String(s||'');var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h}
@@ -312,7 +313,7 @@ function pgSync(){
  if(!gh)return Promise.resolve();
  ascSync();
  return ghReq('GET','data/pages/index.json',null,true).then(function(r){if(!r.ok)return null;return r.json()}).then(function(ix){
-  if(!ix||!ix.pages)return;PG.idx=ix.pages;
+  if(!ix||!ix.pages)return;PG.idx=ix.pages;PG.claude=ix.claude||{};/* liens des conversations Claude par matière, rangés dans les données privées */
   var need=ix.pages.filter(function(e){return !PG.p[e.id]||PG.p[e.id].maj!==e.maj});
   return Promise.all(need.map(function(e){return ghReq('GET','data/pages/'+e.id+'.json',null,true).then(function(r){return r.ok?r.json():null}).then(function(p){if(p&&p.id===e.id)PG.p[e.id]=p}).catch(function(){})}))
    .then(function(){pgSave();if(pgApply())save();render()});
