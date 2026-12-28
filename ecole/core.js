@@ -351,5 +351,11 @@ function pageOf(s,ch){var id=Object.keys(E.pg||{}).filter(function(i){return E.p
 /* type d'exercice : application directe, entraînement, type bac (q.ty, sinon d'après l'étiquette) */
 var QTY={app:'Application',entr:'Entraînement',bac:'Type bac'};
 function qTy(se,q){if(QTY[q.ty])return q.ty;var t=q.tag||'';if(se.from==='bac'||/type bac/i.test(t))return 'bac';if(/^applications?\b/i.test(t))return 'app';return 'entr'}
+/* conseil : applications toutes réussies → entraînement ; entraînement réussi → type bac */
+function exNext(p){var X=(E.pg[p.id]||{}).ex||{},n={app:[0,0],entr:[0,0],bac:[0,0]};(p.eval||[]).forEach(function(se){se.q.forEach(function(q){var k=qTy(se,q),e=X[q.id];n[k][0]++;if(e&&e.k)n[k][1]++})});
+ var full=function(k){return n[k][0]&&n[k][1]===n[k][0]};
+ if(full('app')&&n.entr[0]&&!full('entr'))return {to:'entr',t:'Tu as réussi tous les exercices d’application : les bases sont acquises. Passe aux exercices d’entraînement.',b:'Aller à l’entraînement'};
+ if(full('entr')&&n.bac[0]&&!full('bac'))return {to:'bac',t:'Entraînement réussi. Tu es prêt pour les sujets type bac.',b:'Aller aux sujets type bac'};
+ return null}
 function pgEx(p){var X=(E.pg[p.id]||{}).ex||{},o={tot:0,ok:0,ko:[]};(p.eval||[]).forEach(function(se){se.q.forEach(function(q){o.tot++;var e=X[q.id];if(e&&e.k)o.ok++;else if(e)o.ko.push(q.id)})});return o}
 function pgPts(p){var G=E.pg[p.id]||{ck:{}},n=0,d=0;(p.eval||[]).forEach(function(se){se.q.forEach(function(q){var t=q.ck.filter(function(x){return !x.g}).length;n+=t;d+=Math.min(t,(G.ck[q.id]||[]).length)})});return [d,n]}
