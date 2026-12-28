@@ -169,7 +169,14 @@ function vMatieres(){
  return h;
 }
 /* physique-chimie : les chapitres P… d'un côté, C… de l'autre, chacun dans l'ordre */
+/* numéro affiché d'un chapitre : P3, C1… en physique-chimie, sinon sa place dans le programme */
+function chCode(s,c){if(s==='pc'&&/^[PC]\s*\d+$/i.test((c.sh||'').trim()))return c.sh.trim().toUpperCase().replace(/\s+/,'');return String((E.ch[s]||[]).indexOf(c)+1)}
 function chGroups(s,chs){
+ /* SVT : les trois thèmes du programme de terminale */
+ if(s==='svt'){var TH=[['Thème 1 · La Terre, la vie et l’organisation du vivant',['Génotype','Transferts','Populations','Diversité','Passé géol.']],['Thème 2 · Enjeux planétaires contemporains',['Plantes','Climats']],['Thème 3 · Corps humain et santé',['Nerfs','Muscle','Stress']]];
+  var gs=TH.map(function(t){return {t:t[0],l:chs.filter(function(c){return t[1].indexOf(c.sh)>=0})}}),rest=chs.filter(function(c){return !TH.some(function(t){return t[1].indexOf(c.sh)>=0})});
+  if(!gs.some(function(g){return g.l.length}))return [{t:'',l:chs}];
+  return gs.concat([{t:'Autres chapitres',l:rest}]).filter(function(g){return g.l.length})}
  var re=/^([PC])\s*(\d+)$/i,m=function(c){return re.exec((c.sh||'').trim())};
  if(s!=='pc'||!chs.some(m))return [{t:'',l:chs}];
  var by=function(L){return L.sort(function(a,b){return +m(a)[2]-+m(b)[2]})};
@@ -184,7 +191,7 @@ function vMatiere(){
  h+='<section class="card"><div class="row"><span class="lbl">Mes notes ce semestre</span>'+(cl.length?'<span class="small mute">classe : '+nf(cl.reduce(function(p,g){return p+num(g.cl)/(g.on||20)*20},0)/cl.length)+'</span>':'')+'</div>';
  h+=gs.length?'<div class="gbars">'+gs.map(function(g){var v=g.v/(g.on||20)*20;return '<button class="gbar" data-a="note" data-id="'+g.id+'" style="border:0;background:none;font:inherit;color:inherit;padding:0" aria-label="'+esc(nf(g.v)+' sur '+(g.on||20)+', '+dShort(g.d))+'"><i style="height:'+(v/20*80)+'%;background:'+S.c+'"></i><b class="small">'+nf(g.v)+(g.on&&g.on!==20?'/'+g.on:'')+'</b></button>'}).join('')+'</div>':'<div class="empty">Pas encore de note ce trimestre.</div>';
  h+='<button class="btn sm ghost" data-a="note" data-s="'+s+'" style="align-self:flex-start">+ Note</button></section>';
- h+='<section class="card"><div class="row"><h2 class="h2">Programme</h2><span class="small mute">'+chs.filter(function(c){return c.st==='ok'}).length+' sur '+chs.length+' maîtrisé'+(chs.filter(function(c){return c.st==='ok'}).length>1?'s':'')+'</span></div><div class="chgrid">'+chGroups(s,chs).map(function(G){return (G.t?'<span class="chgt">'+G.t+'</span>':'')+G.l.map(function(c){var i=chs.indexOf(c),k=G.t?c.sh:String(i+1);return '<button class="chb st-'+(c.st||'')+'" data-a="chsel" data-s="'+s+'" data-id="'+c.id+'" aria-pressed="'+(c.id===cid)+'" aria-label="Chapitre '+esc(k)+' : '+esc(c.n)+'"><b>'+esc(k)+'</b><span'+(G.t?' class="cl2"':'')+'>'+esc(G.t?c.n:(c.sh||c.n))+'</span></button>'}).join('')}).join('')+'<button class="chb add" data-a="chedit" data-s="'+s+'" aria-label="Ajouter un chapitre"><b>+</b><span>Chapitre</span></button></div><div class="legend"><span><i class="st-ok"></i>maîtrisé</span><span><i class="st-revoir"></i>à revoir</span><span><i class="st-cours"></i>en cours</span><span><i class="st-"></i>pas vu</span></div></section>';
+ h+='<section class="card"><div class="row"><h2 class="h2">Programme</h2><span class="small mute">'+chs.filter(function(c){return c.st==='ok'}).length+' sur '+chs.length+' maîtrisé'+(chs.filter(function(c){return c.st==='ok'}).length>1?'s':'')+'</span></div><div class="chgrid">'+chGroups(s,chs).map(function(G){return (G.t?'<span class="chgt">'+G.t+'</span>':'')+G.l.map(function(c){var i=chs.indexOf(c),k=G.t?chCode(s,c):String(i+1);return '<button class="chb st-'+(c.st||'')+'" data-a="chsel" data-s="'+s+'" data-id="'+c.id+'" aria-pressed="'+(c.id===cid)+'" aria-label="Chapitre '+esc(k)+' : '+esc(c.n)+'"><b>'+esc(k)+'</b><span'+(G.t?' class="cl2"':'')+'>'+esc(G.t?c.n:(c.sh||c.n))+'</span></button>'}).join('')}).join('')+'<button class="chb add" data-a="chedit" data-s="'+s+'" aria-label="Ajouter un chapitre"><b>+</b><span>Chapitre</span></button></div><div class="legend"><span><i class="st-ok"></i>maîtrisé</span><span><i class="st-revoir"></i>à revoir</span><span><i class="st-cours"></i>en cours</span><span><i class="st-"></i>pas vu</span></div></section>';
  h+='<a class="btn" href="#cahier/'+s+'">Mon cahier de '+esc(S.n)+'</a>';
  var c=chOf(s,cid);if(!c)return h;h+=COL;
  var C=E.cours[s+'|'+c.id]||{},ev=E.ev.filter(function(e){return e.s===s&&e.ch===c.id&&e.d>=t}).sort(function(a,b){return a.d<b.d?-1:1})[0];
@@ -367,12 +374,12 @@ function fbTick(k){
 
 /* ---------- Mon cahier : une matière, tous ses chapitres + lexique ---------- */
 function vCahier(){
- var s=R()[1],S=sub(s),chs=E.ch[s]||[],all=[];
+ var s=R()[1],S=sub(s),chs=E.ch[s]||[],all=[],G=chGroups(s,chs);
  var h=hdr('Mon cahier',esc(S.n)+' · '+chs.length+' chapitre'+(chs.length>1?'s':''),'<a class="iconbtn" href="#recherche" aria-label="Chercher">'+ico('search')+'</a>','m/'+s);
- h+='<section class="card">'+(chs.length?chs.map(function(c,i){var C=E.cours[s+'|'+c.id]||{},df=defsOf(C.html),w=plain(C.html).split(' ').filter(Boolean).length,nd=(C.dates||[]).length;df.forEach(function(x){all.push([x[0],x[1],i+1,c.id])});
-   return '<a class="subrow" href="#page/'+s+'/'+c.id+'" style="grid-template-columns:auto 1fr auto"><span class="chb st-'+(c.st||'')+'" style="width:36px;height:36px;min-height:0;padding:0"><b>'+(i+1)+'</b></span><span style="min-width:0"><b style="display:block">'+esc(c.n)+'</b><span class="xs mute">'+(w?nd+' cours · '+(df.length?df.length+' déf. · ':'')+(C.mod?'modifié '+dRel(key(new Date(C.mod))):''):'pas encore écrit')+'</span></span>'+ico('next')+'</a>'}).join(''):'<div class="empty">Ajoute tes chapitres dans la matière.</div>')+'</section>';
+ h+=chs.length?G.map(function(g){return '<section class="card">'+(g.t?'<span class="chgt" style="margin:0">'+g.t+'</span>':'')+g.l.map(function(c){var i=chs.indexOf(c),k=chCode(s,c),C=E.cours[s+'|'+c.id]||{},df=defsOf(C.html),w=plain(C.html).split(' ').filter(Boolean).length,nd=(C.dates||[]).length,th=!g.t&&c.sh&&c.sh!==k?c.sh:'';df.forEach(function(x){all.push([x[0],x[1],k,c.id])});
+   return '<a class="subrow" href="#page/'+s+'/'+c.id+'" style="grid-template-columns:auto 1fr auto"><span class="chb st-'+(c.st||'')+'" style="width:40px;height:40px;min-height:0;padding:0"><b style="font-size:'+(k.length>2?13:16)+'px">'+esc(k)+'</b></span><span style="min-width:0">'+(th?'<span class="xs" style="display:block;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:'+S.c+'">'+esc(th)+'</span>':'')+'<b style="display:block">'+esc(c.n)+'</b><span class="xs mute">'+(w?nd+' cours · '+(df.length?df.length+' déf. · ':'')+(C.mod?'modifié '+dRel(key(new Date(C.mod))):''):'pas encore écrit')+'</span></span>'+ico('next')+'</a>'}).join('')+'</section>'}).join(''):'<section class="card"><div class="empty">Pas encore de chapitre.</div></section>';
  if(all.length){all.sort(function(a,b){return a[0].localeCompare(b[0],'fr')});
-  h+='<section class="card"><div class="row"><h2 class="h2">Lexique</h2><span class="small mute">'+all.length+' mot'+(all.length>1?'s':'')+'</span></div>'+all.map(function(x){return '<a href="#cours/'+s+'/'+x[3]+'" style="display:block;color:inherit;text-decoration:none;padding:6px 0;border-top:1px solid var(--line)"><b>'+esc(x[0])+'</b> <span class="xs mute">C'+x[2]+'</span><div class="small">'+esc(x[1])+'</div></a>'}).join('')+'</section>'}
+  h+='<section class="card"><div class="row"><h2 class="h2">Lexique</h2><span class="small mute">'+all.length+' mot'+(all.length>1?'s':'')+'</span></div>'+all.map(function(x){return '<a href="#cours/'+s+'/'+x[3]+'" style="display:block;color:inherit;text-decoration:none;padding:6px 0;border-top:1px solid var(--line)"><b>'+esc(x[0])+'</b> <span class="xs mute">'+esc(x[2])+'</span><div class="small">'+esc(x[1])+'</div></a>'}).join('')+'</section>'}
  return h;
 }
 
@@ -382,7 +389,7 @@ function searchRes(q){
  var n=function(x){return x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')},qq=n(q),out=[];
  SUBJ.forEach(function(S){(E.ch[S.id]||[]).forEach(function(c,i){var C=E.cours[S.id+'|'+c.id]||{},tx=plain(C.html)+' '+(C.fiche||[]).join(' · '),nt=n(tx),k=nt.indexOf(qq),inT=n(c.n).indexOf(qq)>=0;if(k<0&&!inT)return;
   var a=Math.max(0,k-50),sn=k<0?'':(a?'…':'')+esc(tx.slice(a,k))+'<mark>'+esc(tx.slice(k,k+q.length))+'</mark>'+esc(tx.slice(k+q.length,k+q.length+70))+'…';
-  out.push('<a class="item" href="#page/'+S.id+'/'+c.id+'" style="background:'+S.s+'33;padding:10px;text-decoration:none;color:inherit;display:block"><span class="small" style="font-weight:700;color:'+S.c+'">'+esc(S.n)+' · chapitre '+(i+1)+'</span><span class="t" style="display:block">'+esc(c.n)+'</span>'+(sn?'<span class="s" style="display:block">'+sn+'</span>':'')+'</a>')})});
+  out.push('<a class="item" href="#page/'+S.id+'/'+c.id+'" style="background:'+S.s+'33;padding:10px;text-decoration:none;color:inherit;display:block"><span class="small" style="font-weight:700;color:'+S.c+'">'+esc(S.n)+' · '+esc(chCode(S.id,c).length>2||/^[PC]\d/.test(chCode(S.id,c))?chCode(S.id,c):'chapitre '+chCode(S.id,c))+'</span><span class="t" style="display:block">'+esc(c.n)+'</span>'+(sn?'<span class="s" style="display:block">'+sn+'</span>':'')+'</a>')})});
  return out.length?out.join(''):'<div class="empty">Rien trouvé pour « '+esc(q)+' ».</div>';
 }
 function vRecherche(){
