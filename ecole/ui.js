@@ -300,8 +300,9 @@ function vPage(){
   h+='<div class="chips">'+[['','Tout']].concat(px.ko.length?[['ko','À refaire · '+px.ko.length]]:[]).concat(fr.length>1?fr.map(function(k){return [k,QTY[k]]}):[]).map(function(x){return '<a class="chip" href="'+base+(x[0]?'/'+x[0]:'')+'" aria-pressed="'+(fl===x[0])+'" style="display:inline-flex;align-items:center;text-decoration:none">'+x[1]+'</a>'}).join('')+'</div>';
   if(fl==='ko'&&!px.ko.length)h+='<div class="empty">Plus rien à refaire. Bravo.</div>';
   var nx=exNext(p);if(nx&&fl!==nx.to&&fl!=='ko')h+='<section class="card" style="gap:8px;background:var(--sage);color:#fff;border:0"><b>'+nx.t+'</b><a class="btn light" href="'+base+'/'+nx.to+'">'+nx.b+'</a></section>';
-  p.eval.forEach(function(se){
-   var qs=se.q.filter(function(q){return fl==='ko'?px.ko.indexOf(q.id)>=0:!fl||qTy(se,q)===fl});if(!qs.length)return;
+  p.eval.forEach(function(se,si){
+   if(/^s\d+$/.test(fl)&&fl!=='s'+si)return;
+   var qs=se.q.filter(function(q){return fl==='ko'?px.ko.indexOf(q.id)>=0:!fl||/^s\d+$/.test(fl)||qTy(se,q)===fl});if(!qs.length)return;
    h+='<section class="card" style="gap:6px"><span class="lbl">'+esc(se.type||'Sujet')+'</span><h2 class="h2">'+esc(se.titre)+'</h2>'+(se.src&&se.src.url?'<a class="small" href="'+esc(se.src.url)+'" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700">Source : '+esc(se.src.n||'le sujet en ligne')+'</a>':'')+(se.note?'<span class="small mute">'+esc(se.note)+'</span>':'')+'</section>';
    qs.forEach(function(q){
     var ks=q.ck,tot=ks.filter(function(x){return !x.g}).length,got=(G.ck||{})[q.id]||[],dn=Math.min(got.length,tot),e=X[q.id],st=!e?['À faire','']:e.k?['Réussi','ok']:['À refaire','rv'],j=-1;
@@ -440,7 +441,8 @@ function vSeance(){
  if(b.m==='cartes'&&b.ch)h+='<a class="btn light" href="#cartes/'+b.s+'/'+b.ch+'">Ouvrir mes cartes · '+dueCards(b.s,b.ch).length+' dues</a>';
  if(b.m==='blanche'&&b.ch&&(E.cours[b.s+'|'+b.ch]||{}).html)h+='<a class="btn light" href="#fb/'+b.s+'/'+b.ch+'/'+encodeURIComponent(id)+'">Faire ma feuille blanche</a>';
  var bp=b.ch&&pageOf(b.s,b.ch),bk=bp?pgEx(bp).ko.length:0;if(bk)h+='<a class="btn light" href="#page/'+b.s+'/'+b.ch+'/eval/ko">Refaire mes exercices ratés · '+bk+'</a>';
- if(bp)h+='<a class="btn light" href="#page/'+b.s+'/'+b.ch+'/'+((bp.eval||[]).length&&/^(R2|R3|R4|Veille|Prépa)$/.test(b.l)?'eval':'cours')+'">Ouvrir ma page de révision</a>';
+ var bw=b.kind==='rem'&&remOf(id)?remCur(remOf(id)):null;if(bw)h+='<a class="btn light" href="'+bw[2]+'">'+esc(bw[1])+'</a>';
+ else if(bp)h+='<a class="btn light" href="#page/'+b.s+'/'+b.ch+'/'+((bp.eval||[]).length&&/^(R2|R3|R4|Veille|Prépa)$/.test(b.l)?'eval':'cours')+'">Ouvrir ma page de révision</a>';
  h+='</section>';
  /* la suite de la soirée */
  var p=soir(t),k=-1;p.blocks.forEach(function(x,i){if(x.id===id)k=i});
@@ -585,7 +587,7 @@ function closeSheet(){var m=$('#modal');m.hidden=true;m.innerHTML=''}
 var val=function(id){var e=document.getElementById(id);return e?e.value.trim():''};
 var opts=function(list,sel){return list.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(sel)?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')};
 var SUBO=function(){return SUBJ.map(function(s){return [s.id,s.n]})};
-var MINO=[[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min'],[45,'45 min'],[60,'1 h'],[90,'1 h 30']];
+var MINO=[[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min'],[45,'45 min'],[60,'1 h'],[90,'1 h 30'],[120,'2 h'],[150,'2 h 30'],[180,'3 h']];
 function sSettings(){
  var wd=[[1,'Lundi'],[2,'Mardi'],[3,'Mercredi'],[4,'Jeudi'],[5,'Vendredi'],[6,'Samedi']],S=E.set;
  var h='<h2>Réglages</h2><h3 class="h2">Emploi du temps</h3>';
@@ -614,9 +616,17 @@ function sNote(d){
  g=g||{s:d.s||(e&&e.s)||'svt',v:'',on:20,co:(e&&e.co)||1,d:e&&e.d||todayK(),cl:'',ev:e&&e.id||''};
  sheet('<h2>'+(d.id?'Modifier la note':'Nouvelle note')+'</h2>'+(e?'<div class="small mute">'+esc(e.t)+'</div>':'')+'<label class="f">Matière<select class="input" id="ns">'+opts(SUBO(),g.s)+'</select></label><div class="fgrid"><label class="f">Note<input class="input" inputmode="decimal" id="nv" value="'+esc(g.v===''?'':nf(g.v,g.v%1?1:0))+'"></label><label class="f">Sur<input class="input" inputmode="decimal" id="no" value="'+g.on+'"></label><label class="f">Coef.<input class="input" inputmode="decimal" id="nc" value="'+g.co+'"></label></div><div class="fgrid two"><label class="f">Date<input class="input" type="date" id="nd" value="'+g.d+'"></label><label class="f">Moyenne de la classe<input class="input" inputmode="decimal" id="ncl" value="'+esc(g.cl)+'" placeholder="facultatif"></label></div><div class="acts">'+(d.id?'<button class="btn ghost" data-a="notedel" data-id="'+d.id+'">Supprimer</button>':'')+'<button class="btn" data-a="close">Annuler</button><button class="btn primary" data-a="notesave" data-id="'+(d.id||'')+'" data-ev="'+(g.ev||'')+'">Enregistrer</button></div>');
 }
+/* ce que je fais pendant un rappel : choisi par l'appli, ou une partie du cours, des exercices, un sujet */
+function remWhat(r){var p=r.ch&&pageOf(r.s,r.ch);if(!p)return [];var o=[],C=E.cours[r.s+'|'+r.ch]||{},tp=pgParts(C.html||'').filter(function(x){return x.t!=null}),px=pgEx(p),base='#page/'+r.s+'/'+r.ch;
+ tp.forEach(function(x,i){o.push(['c'+(i+1),'Cours · '+(i+1)+'. '+x.t.replace(/<[^>]+>/g,''),base+'/cours/'+(i+1),'Cours'])});
+ if(px.ko.length)o.push(['ko','Mes exercices ratés · '+px.ko.length,base+'/eval/ko','Exercices']);
+ Object.keys(QTY).forEach(function(k){if((p.eval||[]).some(function(se){return se.q.some(function(q){return qTy(se,q)===k})}))o.push([k,'Exercices · '+QTY[k],base+'/eval/'+k,'Exercices'])});
+ (p.eval||[]).forEach(function(se,i){if(se.from==='bac')o.push(['s'+i,'Sujet · '+se.titre,base+'/eval/s'+i,'Sujets de bac'])});
+ return o}
+function remCur(r){var w=r.c&&remWhat(r).filter(function(x){return x[0]===r.c})[0];return w||null}
 function sRem(id){
  var r=remOf(id);if(!r)return;
- sheet('<h2>'+esc(r.k)+' · '+esc(sub(r.s).n)+'</h2><div class="small mute">'+esc(chName(r.s,r.ch))+(r.done?' · fait le '+dShort(r.done):'')+'</div><label class="f">Méthode<select class="input" id="rm">'+opts(meths().map(function(m){return [m.id,m.n]}),r.m)+'</select></label><div class="fgrid two"><label class="f">Durée<select class="input" id="rmin">'+opts(MINO,r.min)+'</select></label><label class="f">Jour<input class="input" type="date" id="rd" value="'+r.d+'"></label></div><div class="acts" style="justify-content:space-between"><button class="btn ghost" data-a="remdel" data-id="'+id+'">Supprimer</button><span style="display:flex;gap:8px">'+(r.done?'':'<button class="btn" data-a="remtmw" data-id="'+id+'">Demain</button>')+'<button class="btn primary" data-a="remsave" data-id="'+id+'">Enregistrer</button></span></div>');
+ sheet('<h2>'+esc(r.k)+' · '+esc(sub(r.s).n)+'</h2><div class="small mute">'+esc(chName(r.s,r.ch))+(r.done?' · fait le '+dShort(r.done):'')+'</div><label class="f">Méthode<select class="input" id="rm">'+opts(meths().map(function(m){return [m.id,m.n]}),r.m)+'</select></label>'+(function(){var W=remWhat(r),g='';if(!W.length)return '';var h='<label class="f">Ce que je fais<select class="input" id="rc"><option value="">Proposé par l’appli</option>';W.forEach(function(x){if(x[3]!==g){if(g)h+='</optgroup>';g=x[3];h+='<optgroup label="'+esc(g)+'">'}h+='<option value="'+x[0]+'"'+(r.c===x[0]?' selected':'')+'>'+esc(x[1])+'</option>'});return h+'</optgroup></select></label>'})()+'<div class="fgrid two"><label class="f">Durée<select class="input" id="rmin">'+opts(MINO.some(function(x){return x[0]===r.min})?MINO:MINO.concat([[r.min,r.min+' min']]).sort(function(a,b){return a[0]-b[0]}),r.min)+'</select></label><label class="f">Jour<input class="input" type="date" id="rd" value="'+r.d+'"></label></div><div class="acts" style="justify-content:space-between"><button class="btn ghost" data-a="remdel" data-id="'+id+'">Supprimer</button><span style="display:flex;gap:8px">'+(r.done?'':'<button class="btn" data-a="remtmw" data-id="'+id+'">Demain</button>')+'<button class="btn primary" data-a="remsave" data-id="'+id+'">Enregistrer</button></span></div>');
 }
 function sChap(s,id){
  var c=id?chOf(s,id):null;
@@ -657,7 +667,7 @@ var A={
  view:function(d){ui.view=d.v;if(d.v==='mois')ui.mo=ui.sel.slice(0,7)+'-01';else ui.wk=mondayOf(ui.sel);rer()},
  pick:function(d){ui.sel=d.d;rer()},dt:function(d){ui.dt=d.v;rer()},
  editrem:function(d){sRem(d.id)},editev:function(d){location.hash='#ajout/'+d.id},
- remsave:function(d){var r=remOf(d.id);r.m=val('rm');r.min=+val('rmin');r.add=0;if(val('rd'))r.d=val('rd');save();closeSheet();rer()},
+ remsave:function(d){var r=remOf(d.id),m0=r.min,c0=r.c||'';r.m=val('rm');r.min=+val('rmin');if($('#rc')){r.c=val('rc');if(/^s\d/.test(r.c)&&r.c!==c0&&r.min===m0&&r.min<90)r.min=90;/* un sujet type bac : 1 h 30 proposé */}r.add=0;if(val('rd'))r.d=val('rd');save();closeSheet();rer()},
  remtmw:function(d){var r=remOf(d.id);r.d=addD(todayK(),1);r.add=0;save();closeSheet();rer();toast('Passé à demain')},
  remdel:function(d){E.rem=E.rem.filter(function(r){return r.id!==d.id});save();closeSheet();rer()},
  /* évaluation */
