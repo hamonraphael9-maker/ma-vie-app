@@ -83,7 +83,18 @@ var saveT=null;
 function save(){E.at=Date.now();E.soir=soirSnap();dayRec();try{localStorage.setItem(LSE,JSON.stringify(E))}catch(e){toast('Mémoire pleine : retire des photos')}ghSoon()}
 function imgSave(){try{localStorage.setItem(LSI,JSON.stringify(IMG))}catch(e){toast('Mémoire pleine : photo non gardée')}IMGD=true;ghSoon()}
 /* Ascend : réglages (animations, thème) et rendez-vous du jour */
-function ascend(){try{return JSON.parse(localStorage.getItem(LSA)||'null')}catch(e){return null}}
+/* données d'Ascend : celles du même navigateur, sinon la copie lue dans la sauvegarde (appli école installée à part) */
+var LSAC='ecole-asc-v1';
+function ascend(){try{var a=JSON.parse(localStorage.getItem(LSA)||'null');if(a&&a.tasks)return a;return JSON.parse(localStorage.getItem(LSAC)||'null')}catch(e){return null}}
+function ascSync(){
+ if(!gh)return Promise.resolve();
+ return ghReq('GET','data/state.json',null,true).then(function(r){return r.ok?r.json():null}).then(function(s){
+  if(!s||!s.tasks)return;var o=JSON.stringify({tasks:s.tasks});if(o===localStorage.getItem(LSAC))return;
+  try{localStorage.setItem(LSAC,o)}catch(e){}render();
+ }).catch(function(){});
+}
+/* matière d'une tâche d'Ascend, d'après son titre */
+function ascSubj(t){var M=[[/physique|chimie|nomenclature|\b[PC]\d\b/i,'pc'],[/svt|g[ée]ologie/i,'svt'],[/\bmaths?\b/i,'maths'],[/g[ée]ographie|histoire|\bhg\b/i,'hg'],[/anglais/i,'ang'],[/\bES\b|enseignement scientifique/,'es'],[/philo/i,'philo'],[/espagnol|\blv2\b/i,'lv2'],[/\bEPS\b/,'eps']];for(var i=0;i<M.length;i++)if(M[i][0].test(t))return M[i][1];return ''}
 function fxMode(){var a=ascend(),m=(a&&a.set&&a.set.fx)||'full';if(m==='force')return 'full';try{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return 'none'}catch(e){}return m}
 
 /* ---------- sauvegarde GitHub (même jeton et même dépôt qu'Ascend) ---------- */
@@ -293,6 +304,7 @@ var nrm=function(x){return String(x||'').toLowerCase().normalize('NFD').replace(
 function hsh(s){s=String(s||'');var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h}
 function pgSync(){
  if(!gh)return Promise.resolve();
+ ascSync();
  return ghReq('GET','data/pages/index.json',null,true).then(function(r){if(!r.ok)return null;return r.json()}).then(function(ix){
   if(!ix||!ix.pages)return;PG.idx=ix.pages;
   var need=ix.pages.filter(function(e){return !PG.p[e.id]||PG.p[e.id].maj!==e.maj});

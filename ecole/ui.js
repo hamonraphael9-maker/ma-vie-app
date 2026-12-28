@@ -75,6 +75,11 @@ function dayItems(d){
   if(e.plan&&e.plan[d]){var v=addD(e.d,-1)===d,o={k:isDev(e)?'Devoir':v?'Veille':'Prépa',s:e.s,t:(isDev(e)?'':v?'Avant : ':'Préparation : ')+e.t,sub:(isDev(e)?'À rendre '+dRel(e.d)+' · ':'')+dur(e.plan[d]),note:e.pd&&e.pd[d]?'fait':'',a:'editev',id:e.id,dn:!!(e.pd&&e.pd[d])};(isDev(e)?DV:R1).push(o)}
   if(e.d===d){if(isDev(e))DV.push({k:'Devoir',s:e.s,t:e.t,sub:'À rendre',note:e.done?'rendu':'',a:'editev',id:e.id,dn:!!e.done});else EV.push({k:'Éval.',s:e.s,t:e.t,sub:(e.ty)+(e.ch&&chOf(e.s,e.ch)?' · '+chName(e.s,e.ch):'')+' · prête à '+Math.round(prepPct(e)*100)+' %',note:'',a:'editev',id:e.id,ev:1})}
  });
+ /* ce qui est prévu pour l'école dans Ascend */
+ var a=ascend();(a&&a.tasks||[]).forEach(function(x,i){if(x.date!==d||x.cat!=='ecole')return;var s=ascSubj(x.title||''),ev=/^(é|e)val/i.test(x.title||'');
+  var o={k:s?sub(s).ab:'Tâche',s:s||'pc',sj:s,t:x.title,sub:(x.time?x.time+' · ':'')+'prévu dans Ascend',note:x.done?'fait':'',a:'asctask',id:String(i),dn:!!x.done,asc:1,tm:x.time||'99'};
+  (ev?EV:R1).push(o)});
+ R1.sort(function(p,q){return (p.asc?p.tm:'')<(q.asc?q.tm:'')?-1:1});
  return {rap:R1,dev:DV,ev:EV};
 }
 function vSemaine(){
@@ -87,7 +92,7 @@ function vSemaine(){
   var we=parse(days[6]),wa=parse(days[0]),title=wa.getDate()+(wa.getMonth()!==we.getMonth()?' '+MC[wa.getMonth()]:'')+' – '+we.getDate()+' '+MOIS[we.getMonth()];
   cal='<div class="row"><h2 class="h2">'+title+'</h2><span style="display:flex;gap:6px"><button class="iconbtn" style="width:36px;height:36px" data-a="wk" data-n="-7" aria-label="Semaine précédente">'+ico('back')+'</button> <button class="iconbtn" style="width:36px;height:36px" data-a="wk" data-n="7" aria-label="Semaine suivante">'+ico('next')+'</button></span></div>';
   days.forEach(function(d){var dd=parse(d),it=dayItems(d),L=it.ev.concat(it.dev,it.rap);if(!L.length&&dd.getDay()%6===0)return;
-   cal+='<div class="aday'+(d===t?' today':'')+(d<t?' past':'')+'"><div class="ad"><span>'+JC[dd.getDay()].replace('.','')+'</span><b>'+dd.getDate()+'</b></div><div class="al">'+(L.length?L.map(function(x){var o=sub(x.s);return '<button class="aitem'+(x.dn?' done':'')+'" data-a="'+x.a+'" data-id="'+x.id+'"><span class="atag '+(x.ev?'ev':x.k==='Devoir'?'dv':'rp')+'"'+(x.ev||x.k==='Devoir'?'':' style="background:'+o.s+';color:#2B2A26"')+'>'+esc(x.ev?'Éval':x.k==='Devoir'?'Devoir':x.k==='Veille'||x.k==='Prépa'?x.k:x.k==='D'?'Découverte':'Rappel '+x.k)+'</span><span class="b"><b style="color:'+o.c+'">'+esc(o.ab)+'</b> · '+esc(x.t)+(x.note?' <span class="xs" style="color:'+(x.note==='en retard'?'var(--terra)':'var(--mute)')+'">'+esc(x.note)+'</span>':'')+'</span></button>'}).join(''):'<span class="small mute">Rien</span>')+'</div></div>'});
+   cal+='<div class="aday'+(d===t?' today':'')+(d<t?' past':'')+'"><div class="ad"><span>'+JC[dd.getDay()].replace('.','')+'</span><b>'+dd.getDate()+'</b></div><div class="al">'+(L.length?L.map(function(x){var o=sub(x.s);return '<button class="aitem'+(x.dn?' done':'')+'" data-a="'+x.a+'" data-id="'+x.id+'"><span class="atag '+(x.ev?'ev':x.k==='Devoir'?'dv':'rp')+'"'+(x.ev||x.k==='Devoir'?'':' style="background:'+o.s+';color:#2B2A26"')+'>'+esc(x.asc?(x.tm!=='99'?x.tm:'Ascend'):x.ev?'Éval':x.k==='Devoir'?'Devoir':x.k==='Veille'||x.k==='Prépa'?x.k:x.k==='D'?'Découverte':'Rappel '+x.k)+'</span><span class="b">'+(x.asc&&!x.sj?'':'<b style="color:'+o.c+'">'+esc(o.ab)+'</b> · ')+esc(x.t)+(x.note?' <span class="xs" style="color:'+(x.note==='en retard'?'var(--terra)':'var(--mute)')+'">'+esc(x.note)+'</span>':'')+'</span></button>'}).join(''):'<span class="small mute">Rien</span>')+'</div></div>'});
  }else{
   var m0=parse(mo),first=(m0.getDay()+6)%7,nd=new Date(m0.getFullYear(),m0.getMonth()+1,0).getDate();
   cal='<div class="row"><h2 class="h2">'+cap(MOIS[m0.getMonth()])+' '+m0.getFullYear()+'</h2><span style="display:flex;gap:6px"><button class="iconbtn" style="width:36px;height:36px" data-a="mo" data-n="-1" aria-label="Mois précédent">'+ico('back')+'</button> <button class="iconbtn" style="width:36px;height:36px" data-a="mo" data-n="1" aria-label="Mois suivant">'+ico('next')+'</button></span></div><div class="mgrid">'+['L','M','M','J','V','S','D'].map(function(x){return '<span class="hd">'+x+'</span>'}).join('');
@@ -626,6 +631,7 @@ var A={
   E.log.push({d:todayK(),at:Date.now(),s:F.s,ch:F.ch,k:'FB',kind:'fb',m:'blanche',real:min,sc:Math.max(1,Math.round(5*n/Math.max(1,tot))),miss:ms});save();
   celebrate({eyebrow:'Feuille blanche',big:n+'/'+tot,title:n===tot?'Tout retrouvé':'Bien joué',text:ms?'Mission du prochain rappel : '+ms:'',conf:n===tot?20:8});location.hash='#page/'+F.s+'/'+F.ch},
  pgtab:function(d){var r=R();location.replace('#page/'+r[1]+'/'+r[2]+'/'+d.v)},
+ asctask:function(){toast('Tu le coches dans Ascend')},
  exres:function(d){var r=R(),p=pageOf(r[1],r[2]);if(!p)return;var G=E.pg[p.id],X=G.ex||(G.ex={}),e=X[d.id],k=+d.k;
   if(e&&e.k===k){delete X[d.id]}else{X[d.id]={k:k,d:todayK(),n:((e||{}).n||0)+1}}
   save();rer();toast(k?'Bien joué':'Il revient à ton prochain rappel du chapitre')},
