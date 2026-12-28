@@ -458,7 +458,7 @@ function cardFront(c,show){
  if(c.ty==='trou'){var w=c.q.split(/\s+/);return '<div class="q">'+w.map(function(x,i){return (c.hid||{})[i]?(show?'<u style="color:var(--acc)">'+esc(x)+'</u>':'<span style="letter-spacing:2px">____</span>'):esc(x)}).join(' ')+'</div>'}
  if(c.ty==='qcm'){var Q=ui.cs;if(!Q.opt||Q.opt._id!==c.id){Q.opt=shuffle([c.a].concat(c.w||[]));Q.opt._id=c.id;Q.pick=null}
   return '<div class="q">'+esc(c.q)+'</div><div style="display:flex;flex-direction:column;gap:6px;width:100%">'+Q.opt.map(function(o,i){var ok=o===c.a,bg=show?(ok?'var(--sage);color:#fff':Q.pick===i?'var(--terra);color:#fff':'var(--track)'):'var(--track)';return '<button class="btn" data-a="qpick" data-i="'+i+'" style="justify-content:flex-start;text-align:left;background:'+bg+'"'+(show?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>'}
- return '<div class="q">'+esc(c.q)+'</div>'+(show?'<div class="lbl" style="margin-top:6px">Réponse</div><div style="font-size:17px">'+esc(c.a)+'</div>':'');
+ return '<div class="q">'+esc(c.q)+'</div>'+(show?'<div class="lbl" style="margin-top:6px">Réponse</div><div class="ca" style="font-size:17px">'+(c.ah||esc(c.a))+'</div>':'');
 }
 function ivTxt(n){return n<30?n+' j':n<365?Math.round(n/30)+' mois':(Math.round(n/36.5)/10+' an').replace('.',',')}
 function deckN(s,ch){var d=dueCards(s,ch),n=d.filter(function(c){return !c.reps}).length;return [n,d.length-n]}
@@ -479,7 +479,7 @@ function vCartes(){
  if(!r[1])return vPaquets();
  if(!ui.cs||ui.cs._k!==k)ui.cs={_k:k,queue:shuffle(dueCards(s,ch).map(function(c){return c.id})),pos:0,show:false,ok:0,missed:{}};
  var Q=ui.cs,all=s?E.cards.filter(function(c){return c.s===s&&(!ch||c.ch===ch)}).length:E.cards.length;
- var h=hdr('Cartes',(s?esc(sub(s).n)+(ch?' · chapitre '+chIdx(s,ch):''):'Toutes matières')+' · '+Q.queue.length+' à faire','',RUN&&RUN.id&&blockById(RUN.id)&&blockById(RUN.id).ch===ch?'seance/'+encodeURIComponent(RUN.id):'cartes');
+ var h=hdr('Cartes',(s?esc(sub(s).n)+(ch?(s==='pc'&&(chOf(s,ch)||{}).sh?' · '+esc(chOf(s,ch).sh):' · chapitre '+chIdx(s,ch)):''):'Toutes matières')+' · '+Q.queue.length+' à faire','',RUN&&RUN.id&&blockById(RUN.id)&&blockById(RUN.id).ch===ch?'seance/'+encodeURIComponent(RUN.id):'cartes');
  if(!Q.queue.length)return h+'<div class="empty">Aucune carte à revoir aujourd’hui.'+(all?' Tes '+all+' cartes attendent leur tour.':'')+'</div>'+(s&&ch?'<a class="btn primary" href="#carte/'+s+'/'+ch+'">Créer une carte</a>':'');
  if(Q.pos>=Q.queue.length)return h+'<section class="flash" style="text-align:center;align-items:center"><span class="lbl">Séance finie</span><div style="display:flex;gap:28px"><div><div style="font:600 34px var(--disp)">'+Q.ok+'</div><span class="small mute">sues du premier coup</span></div><div><div style="font:600 34px var(--disp)">'+Object.keys(Q.missed).length+'</div><span class="small mute">revues à la fin</span></div></div><span class="small mute">Plus c’est facile, plus la carte s’espace.</span></section><a class="btn" href="#cartes">Mes cartes</a>';
  var c=E.cards.filter(function(x){return x.id===Q.queue[Q.pos]})[0];if(!c){Q.pos++;return vCartes()}

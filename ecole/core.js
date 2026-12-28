@@ -337,8 +337,10 @@ function pgApply(){
   if(G.maj===p.maj)return;
   var k=p.s+'|'+c.id,C=E.cours[k]||(E.cours[k]={html:'',fiche:[],docs:[]}),nh=pgHtml(p);
   if(!C.html||hsh(C.html)===C.pgh){C.html=nh;C.pgh=hsh(nh);C.mod=Date.now();delete C.pgNew}else C.pgNew=p.maj;
-  (p.cartes||[]).forEach(function(x){var pid=id+':'+x.id;if(G.cards.indexOf(pid)>=0)return;G.cards.push(pid);
-   E.cards.push({id:uid(),pid:pid,s:p.s,ch:c.id,ty:'q',q:x.q,a:x.a,due:t,reps:0})});
+  (p.cartes||[]).forEach(function(x){var pid=id+':'+x.id;
+   /* carte déjà importée : on met à jour son texte, son rythme ne bouge pas */
+   if(G.cards.indexOf(pid)>=0){E.cards.forEach(function(k){if(k.pid===pid){k.q=x.q;k.a=x.a;if(x.ah)k.ah=x.ah;else delete k.ah}});return}
+   G.cards.push(pid);var k={id:uid(),pid:pid,s:p.s,ch:c.id,ty:'q',q:x.q,a:x.a,due:t,reps:0};if(x.ah)k.ah=x.ah;E.cards.push(k)});
   G.maj=p.maj;ch=true;
  });
  /* raccourcis pour Ascend : une tâche école qui cite le chapitre ouvre la page */
