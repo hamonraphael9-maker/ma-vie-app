@@ -89,10 +89,20 @@ function ascend(){try{var a=JSON.parse(localStorage.getItem(LSA)||'null');if(a&&
 function ascSync(){
  if(!gh)return Promise.resolve();
  return ghReq('GET','data/state.json',null,true).then(function(r){return r.ok?r.json():null}).then(function(s){
-  if(!s||!s.tasks)return;var o=JSON.stringify({tasks:s.tasks,vacw:s.vacw||{}});if(o===localStorage.getItem(LSAC))return;
-  try{localStorage.setItem(LSAC,o)}catch(e){}render();
+  if(!s||!s.tasks)return;var o=JSON.stringify({tasks:s.tasks,vacw:s.vacw||{}});if(o===localStorage.getItem(LSAC)){if(ascEvals()){save();render()}return}
+  try{localStorage.setItem(LSAC,o)}catch(e){}if(ascEvals())save();render();
  }).catch(function(){});
 }
+/* les évals notées dans Ascend deviennent de vraies évals ici (une seule fois, sans doublon) */
+var EVRX=/^(é|e)val|^ds\b|contr[ôo]le|interro|bac blanc/i;
+function ascEvals(){var a=ascend();if(!a||!a.tasks)return false;var ch=false,seen={},no=E.set.ascNo||[];
+ a.tasks.forEach(function(x){if(x.cat!=='ecole'||!EVRX.test(x.title||''))return;var s=ascSubj(x.title);if(!s)return;var k=x.date+'|'+x.title;seen[k]=1;if(no.indexOf(k)>=0)return;
+  var e=E.ev.filter(function(e){return e.asc===k})[0]||E.ev.filter(function(e){return !e.asc&&e.s===s&&e.d===x.date&&!isDev(e)})[0];
+  if(e){if(!e.asc){e.asc=k;ch=true}return}
+  E.ev.push({id:uid(),asc:k,imp:1,ty:'Évaluation',s:s,t:x.title,d:x.date,ch:'',min:0,plan:{},fmt:FMTDEF['Évaluation'],pd:{}});ch=true});
+ /* une éval déplacée ou retirée dans Ascend : celle importée suit, sauf si elle a déjà une note */
+ E.ev=E.ev.filter(function(e){if(!e.asc||seen[e.asc])return true;ch=true;if(e.imp&&!E.notes.some(function(g){return g.ev===e.id}))return false;delete e.asc;return true});
+ return ch}
 /* matière d'une tâche d'Ascend, d'après son titre */
 function ascSubj(t){var M=[[/physique|chimie|nomenclature|\b[PC]\d\b/i,'pc'],[/svt|g[ée]ologie/i,'svt'],[/\bmaths?\b/i,'maths'],[/g[ée]ographie|histoire|\bhg\b/i,'hg'],[/anglais/i,'ang'],[/\bES\b|enseignement scientifique/,'es'],[/philo/i,'philo'],[/espagnol|\blv2\b/i,'lv2'],[/\bEPS\b/,'eps']];for(var i=0;i<M.length;i++)if(M[i][0].test(t))return M[i][1];return ''}
 function fxMode(){var a=ascend(),m=(a&&a.set&&a.set.fx)||'full';if(m==='force')return 'full';try{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return 'none'}catch(e){}return m}
@@ -194,7 +204,7 @@ function proposePlan(ev){
  while(left>0){var best=null,bl=1e9;days.forEach(function(d){var l=loadOn(d,ev.id)+plan[d]+(d===vei&&plan[d]===0?-30:0);if(l<bl){bl=l;best=d}});var q=Math.min(30,left);plan[best]+=q;left-=q}
  return plan;
 }
-function prepPct(ev){var p=ev.plan||{},tot=0,dn=0;Object.keys(p).forEach(function(d){tot+=p[d];if(ev.pd&&ev.pd[d])dn+=p[d]});return tot?dn/tot:(ev.done?1:0)}
+function prepPct(ev){var p=ev.plan||{},tot=0,dn=0;Object.keys(p).forEach(function(d){tot+=p[d];if(ev.pd&&ev.pd[d])dn+=p[d]});if(!tot&&ev.asc){/* éval venue d'Ascend : ses révisions sont les tâches de la matière prévues dans Ascend les 3 semaines avant */var a=ascend(),L=(a&&a.tasks||[]).filter(function(x){return x.cat==='ecole'&&x.date<ev.d&&x.date>=addD(ev.d,-21)&&!EVRX.test(x.title||'')&&ascSubj(x.title||'')===ev.s});if(L.length)return L.filter(function(x){return x.done}).length/L.length}return tot?dn/tot:(ev.done?1:0)}
 function evBlocks(d){var o=[];E.ev.forEach(function(e){if(e.plan&&e.plan[d])o.push(e)});return o}
 
 /* ---------- la soirée ---------- */

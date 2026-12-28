@@ -79,7 +79,7 @@ function dayItems(d){
   if(e.d===d){if(isDev(e))DV.push({k:'Devoir',s:e.s,t:e.t,sub:'À rendre',note:e.done?'rendu':'',a:'editev',id:e.id,dn:!!e.done});else EV.push({k:'Éval.',s:e.s,t:e.t,sub:(e.ty)+(e.ch&&chOf(e.s,e.ch)?' · '+chName(e.s,e.ch):'')+' · prête à '+Math.round(prepPct(e)*100)+' %',note:'',a:'editev',id:e.id,ev:1})}
  });
  /* ce qui est prévu pour l'école dans Ascend */
- var a=ascend();(a&&a.tasks||[]).forEach(function(x,i){if(x.date!==d||x.cat!=='ecole')return;var s=ascSubj(x.title||''),ev=/^(é|e)val/i.test(x.title||'');
+ var a=ascend();(a&&a.tasks||[]).forEach(function(x,i){if(x.date!==d||x.cat!=='ecole')return;var s=ascSubj(x.title||''),ev=EVRX.test(x.title||'');if(ev&&E.ev.some(function(e){return e.asc===x.date+'|'+x.title}))return;
   var o={k:s?sub(s).ab:'Tâche',s:s||'pc',sj:s,t:x.title,sub:(x.time?x.time+' · ':'')+'prévu dans Ascend',note:x.done?'fait':'',a:'asctask',id:String(i),dn:!!x.done,asc:1,tm:x.time||'99'};
   (ev?EV:R1).push(o)});
  R1.sort(function(p,q){return (p.asc?p.tm:'')<(q.asc?q.tm:'')?-1:1});
@@ -677,7 +677,7 @@ var A={
  saveev:function(){var D=ui.draft;if(!D.t){D.t=(D.ty==='À rendre'?'Devoir de ':D.ty==='DS'?'DS de ':D.ty==='Oral'?'Oral de ':'Évaluation de ')+sub(D.s).n.toLowerCase()}if(!D.d){toast('Choisis une date');return}
   var o=D.id?evOf(D.id):null;if(!o){o={id:uid(),pd:{}};E.ev.push(o)}if(!isDev(D))D.fmt=D.fmt||FMTDEF[D.ty];['ty','s','t','d','ch','min','plan','fmt'].forEach(function(k){o[k]=D[k]});o.pd=o.pd||{};Object.keys(o.pd).forEach(function(k){if(!o.plan[k])delete o.pd[k]});
   ui.draft=null;save();ui.sel=o.d;ui.wk=mondayOf(o.d);ui.dt=isDev(o)?'dev':'ev';location.hash='#semaine';toast(isDev(o)?'Devoir ajouté':'Évaluation ajoutée')},
- delev:function(){var id=ui.draft.id;E.ev=E.ev.filter(function(e){return e.id!==id});ui.draft=null;save();location.hash='#semaine';toast('Supprimé')},
+ delev:function(){var id=ui.draft.id,de=evOf(id);if(de&&de.asc){E.set.ascNo=(E.set.ascNo||[]).concat([de.asc]).slice(-100)}E.ev=E.ev.filter(function(e){return e.id!==id});ui.draft=null;save();location.hash='#semaine';toast('Supprimé')},
  rendu:function(){var e=evOf(ui.draft.id);e.done=!e.done;ui.draft.done=e.done;save();if(e.done)celebrate({eyebrow:'Devoir rendu',big:'✓',title:e.t,conf:14});rer()},
  /* notes */
  note:function(d){sNote(d)},
