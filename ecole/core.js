@@ -94,6 +94,26 @@ function ascSync(){
   try{localStorage.setItem(LSAC,o)}catch(e){}if(ascEvals())save();render();
  }).catch(function(){});
 }
+
+/* cocher une tâche d'Ascend depuis l'appli école : on relit la sauvegarde, on change seulement cette tâche,
+   et on renvoie avec l'empreinte exacte lue (si Ascend a écrit entre-temps, on relit et on recommence).
+   Ascend reçoit le changement à sa prochaine synchro et le fusionne avec ses propres changements. */
+function ascSet(id,done){
+ if(!gh)return Promise.reject(new Error('gh'));
+ var path='data/state.json',n=0;
+ var go=function(){n++;return ghReq('GET',path,null,true).then(function(r){if(!r.ok)throw new Error('get '+r.status);return r.text()}).then(function(txt){
+  return SYNC.sha(txt).then(function(h){var s=JSON.parse(txt);if(!s||s.v!==1||!Array.isArray(s.tasks))throw new Error('format');
+   var t=s.tasks.filter(function(x){return x.id===id})[0];if(!t)throw new Error('absent');if(!!t.done===done)return s;
+   t.done=done;t.doneAt=done?todayK():'';s.at=Math.max(Date.now(),(s.at||0)+1);
+   return ghReq('PUT',path,{message:'École : '+(done?'coche':'décoche')+' « '+t.title+' »',content:b64(JSON.stringify(s)),sha:h}).then(function(w){
+    if((w.status===409||w.status===422)&&n<4)return go();if(!w.ok)throw new Error('put '+w.status);return s})})})};
+ return go().then(function(s){try{localStorage.setItem(LSAC,JSON.stringify({tasks:s.tasks,vacw:s.vacw||{},at:s.at||0}))}catch(e){}return s});
+}
+/* tout de suite à l'écran, avant la réponse de la sauvegarde */
+function ascLocal(id,done){var a=ascend();if(!a)return;var c=JSON.parse(JSON.stringify(a));(c.tasks||[]).forEach(function(x){if(x.id===id){x.done=done;x.doneAt=done?todayK():''}});c.at=Math.max(Date.now(),(a.at||0)+1);try{localStorage.setItem(LSAC,JSON.stringify({tasks:c.tasks,vacw:c.vacw||{},at:c.at}))}catch(e){}}
+/* rappels proposés après une tâche de cours cochée : R1 à R4 à partir d'aujourd'hui (la séance faite vaut la Découverte) */
+function remPlan(d){return KINDS.slice(1).map(function(k,j){var i=j+1;return {k:k,d:addD(d,E.set.iv[i]),m:E.set.rm[i],min:estMin(k,E.set.rmin[i])}})}
+function remPending(s,ch){return E.rem.some(function(r){return r.s===s&&r.ch===ch&&!r.done})}
 /* les évals notées dans Ascend deviennent de vraies évals ici (une seule fois, sans doublon) */
 var EVRX=/^(é|e)val|^ds\b|contr[ôo]le|interro|bac blanc/i;
 function ascEvals(){var a=ascend();if(!a||!a.tasks)return false;var ch=false,seen={},no=E.set.ascNo||[];
@@ -221,7 +241,7 @@ function vacOn(d){var a=ascend();return !!(a&&a.vacw&&a.vacw[mondayOf(d)])}
 /* tâches École d'Ascend d'un jour, avec la page de révision qu'elles citent */
 function ascToday(d){var a=ascend();return (a&&a.tasks||[]).filter(function(x){return x.date===d&&x.cat==='ecole'}).sort(function(p,q){return (p.time||'99')<(q.time||'99')?-1:1}).map(function(x){
  var pg=null;Object.keys(PG.p).forEach(function(id){var p=PG.p[id];if(!pg&&E.pg[id]&&E.pg[id].ch&&(p.keys||[]).some(function(k){return new RegExp('(^|[^\\w])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^\\w]|$)','i').test(x.title||'')}))pg={s:p.s,ch:E.pg[id].ch}});
- return {t:x.title,tm:x.time||'',dn:!!x.done,s:ascSubj(x.title||''),pg:pg}})}
+ return {id:x.id,t:x.title,tm:x.time||'',dn:!!x.done,s:ascSubj(x.title||''),pg:pg}})}
 function edtOn(d){if(vacOn(d))return [];var w=parse(d).getDay(),q=wkPar(d);return E.edt.filter(function(c){return c.w===w&&(c.p==null||c.p===q)}).sort(function(a,b){return a.a<b.a?-1:1})}
 function soir(d){
  d=d||todayK();var bl=[];
