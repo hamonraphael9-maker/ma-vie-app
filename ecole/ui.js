@@ -320,7 +320,9 @@ function vPage(){
  return h;
  };
  /* iPad à l'horizontale : le cours à gauche, le reste à droite */
- if(wide()){var tr=tabs.slice(1),tw=tr.some(function(x){return x[0]===r[3]})?r[3]:tr[0][0];return h+COL+body('cours')+COL+bar(tr,tw)+body(tw)}
+ if(wide()){var tr=tabs.slice(1),tw=tr.some(function(x){return x[0]===r[3]})?r[3]:tr[0][0],fb=function(k){return '<button class="btn sm fsb" data-a="pgfull" data-v="'+k+'" aria-pressed="'+(ui.full===k)+'">'+(ui.full===k?'Deux colonnes':'Plein écran')+'</button>'};
+  /* chaque côté peut passer en plein écran (le cours seul, ou les exercices seuls) */
+  return h+COL+'<div class="fsrow"><span class="lbl">Cours</span>'+fb('c1')+'</div>'+body('cours')+COL+'<div class="fsrow">'+bar(tr,tw)+fb('c2')+'</div>'+body(tw)}
  return h+bar(tabs,tb)+body(tb);
 }
 
@@ -560,7 +562,7 @@ function draw(){
 /* grand écran (iPad à l'horizontale) : une vue peut se couper en deux colonnes avec le repère COL ; en dessous, rien ne change */
 var MQW=window.matchMedia('(min-width:860px)');
 function wide(){return MQW.matches}
-function two(h){var p=h.split(COL);return wide()&&p.length===3?p[0]+'<div class="two"><div class="c1">'+p[1]+'</div><div class="c2">'+p[2]+'</div></div>':p.join('')}
+function two(h){var p=h.split(COL);return wide()&&p.length===3?p[0]+'<div class="two'+(ui.full&&R()[0]==='page'?' full-'+ui.full:'')+'"><div class="c1">'+p[1]+'</div><div class="c2">'+p[2]+'</div></div>':p.join('')}
 MQW.addEventListener('change',function(){if(!$('#ed')&&$('#modal').hidden)rer()});
 /* page d'un chapitre : le cours reste ouvert au même endroit quand on change d'onglet à droite */
 function paneKeep(k){var o=document.querySelector('.two>.c1'),q=document.querySelector('.two>.c2');if(!o||paneKeep.k!==k)return null;return {n:o,a:o.scrollTop,b:q.scrollTop,h:paneKeep.h,t:paneKeep.t}}
@@ -677,6 +679,7 @@ var A={
   P.forEach(function(r,i){var dd=val('rqd'+i);E.rem.push({id:uid(),s:s,ch:ch,k:r.k,d:dd||r.d,m:r.m,min:r.min,from:t,done:''})});
   if(d.id){E.set.ascAsk=(E.set.ascAsk||[]).concat([d.id]).slice(-200)}save();closeSheet();rer();toast('Rappels programmés')},
  remno:function(d){if(d.id){E.set.ascAsk=(E.set.ascAsk||[]).concat([d.id]).slice(-200);save()}closeSheet()},
+ pgfull:function(d){ui.full=ui.full===d.v?'':d.v;rer()},
  askclaude:function(d){var u=claudeUrl(d.s);if(!u)return;var c=chOf(d.s,d.id),t=(c?(d.s==='pc'?chCode(d.s,c)+' · ':'')+c.n:sub(d.s).n)+' : ';try{navigator.clipboard.writeText(t).then(function(){toast('Chapitre copié : colle-le au début de ta question')},function(){})}catch(e){}window.open(u,'_blank','noopener')},
  editrem:function(d){sRem(d.id)},editev:function(d){location.hash='#ajout/'+d.id},
  remsave:function(d){var r=remOf(d.id),m0=r.min,c0=r.c||'';r.m=val('rm');r.min=+val('rmin');if($('#rc')){r.c=val('rc');if(/^s\d/.test(r.c)&&r.c!==c0&&r.min===m0&&r.min<90)r.min=90;/* un sujet type bac : 1 h 30 proposé */}r.add=0;if(val('rd'))r.d=val('rd');save();closeSheet();rer()},

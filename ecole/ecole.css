@@ -311,3 +311,9 @@ html[data-fx=none] *,html[data-fx=none] *::before,html[data-fx=none] *::after{an
 /* case à cocher ronde (tâches d'Ascend dans Ce soir) */
 .ck{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid var(--mute);background:transparent;color:#fff;font:700 15px var(--sans,inherit);display:grid;place-items:center;padding:0;cursor:pointer}
 .ck[aria-pressed="true"]{background:var(--sage);border-color:var(--sage)}
+
+/* page de cours sur iPad : un côté en plein écran */
+.fsrow{display:flex;gap:8px;align-items:center}.fsrow .pgtabs{flex:1;min-width:0}.fsrow .lbl{flex:1}.fsb{flex:none}
+.two.full-c1,.two.full-c2,.v-page .two.full-c1,.v-page .two.full-c2{grid-template-columns:minmax(0,1fr)}
+.two.full-c1>.c2,.two.full-c2>.c1{display:none}
+.two.full-c1>div,.two.full-c2>div{max-width:860px;width:100%;margin:0 auto}
