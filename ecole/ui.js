@@ -254,6 +254,9 @@ function pgParts(html){
  });
  return out;
 }
+/* vidéos liées à la page : celles du chapitre (p 0) sur le sommaire, celles d'une partie sur sa page */
+function vidList(p,n,tt){var L=(p&&p.videos||[]).filter(function(v){return v.p===n&&/^https:\/\/(www\.)?youtube\.com\//.test(v.url||'')});if(!L.length)return '';
+ return '<section class="card" style="gap:6px"><span class="lbl">'+tt+'</span>'+L.map(function(v){return '<a class="item" href="'+esc(v.url)+'" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;min-height:44px;background:var(--inset);padding:6px 10px"><span class="rbadge sm" style="background:var(--terra);font-size:11px">▶</span><span class="b t">'+esc(v.t)+'</span></a>'}).join('')+'</section>'}
 function vPage(){
  var r=R(),s=r[1],c=chOf(s,r[2]);if(!c)return hdr('Mon cours','',null,'matieres');
  var p=pageOf(s,c.id),C=E.cours[s+'|'+c.id]||{},tabs=[['cours','Cours']],nc=E.cards.filter(function(k){return k.s===s&&k.ch===c.id}),nd=dueCards(s,c.id).length;
@@ -270,7 +273,7 @@ function vPage(){
   return hdr(htmlDoc(x.t).textContent.trim(),esc(c.n)+' · partie '+n+' sur '+tp.length,'',base)+
    (x.r?'<p class="pgrs">'+esc(x.r)+'</p>':'')+'<div class="pgc ed ro pgfull"><div class="pb">'+x.b+'</div></div>'+
    '<div class="pgnav">'+nav(n-1,'← Partie '+(n-1),'')+nav(n+1,'Partie '+(n+1)+' →','primary')+'</div>'+
-   '<a class="btn ghost" href="#'+base+'">Retour au sommaire</a>';
+   vidList(p,n,'Vidéos sur cette partie')+'<a class="btn ghost" href="#'+base+'">Retour au sommaire</a>';
  }
  var bar=function(tabs,tb){return '<div class="pgtabs"><div class="seg" role="tablist">'+tabs.map(function(x){return '<button role="tab" data-a="pgtab" data-v="'+x[0]+'" aria-pressed="'+(x[0]===tb)+'" aria-selected="'+(x[0]===tb)+'">'+x[1]+(x[2]?' <span class="n">'+x[2]+'</span>':'')+'</button>'}).join('')+'</div></div>';};
  var pc=s==='svt'||s==='pc'?sub(s).c:sub(s).c;
@@ -283,9 +286,10 @@ function vPage(){
    h+='<div class="pgc ed ro pgsum">'+parts.map(function(x){
     if(x.k!=null)return '<p class="kick">'+x.k+'</p>';
     if(x.x!=null)return x.x;
-    ni++;return '<a class="pgi" href="#page/'+s+'/'+c.id+'/cours/'+ni+'"><span class="pgn">'+ni+'</span><span class="pgt"><b>'+x.t+'</b>'+(x.r?'<span class="rs">'+esc(x.r)+'</span>':'')+'</span></a>'}).join('')+'</div>'}
+    ni++;var nv=(p&&p.videos||[]).filter(function(v){return v.p===ni}).length;return '<a class="pgi" href="#page/'+s+'/'+c.id+'/cours/'+ni+'"><span class="pgn">'+ni+'</span><span class="pgt"><b>'+x.t+'</b>'+(x.r||nv?'<span class="rs">'+esc(x.r||'')+(nv?(x.r?' · ':'')+'▶ '+nv+' vidéo'+(nv>1?'s':''):'')+'</span>':'')+'</span></a>'}).join('')+'</div>'}
   h+='<div class="acts" style="justify-content:stretch"><a class="btn wide" href="#cours/'+s+'/'+c.id+'">'+(parts.length?'Modifier mon cours':'Écrire mon cours')+'</a><button class="btn primary wide" data-a="revnow" data-s="'+s+'" data-id="'+c.id+'">Réviser ce chapitre</button></div>';
   if(parts.length)h+='<a class="btn ghost" href="#fb/'+s+'/'+c.id+'">Feuille blanche : écrire de mémoire, puis comparer</a>';
+  h+=vidList(p,0,'Vidéos du chapitre');
  }
  else if(tb==='eval'){
   var G=E.pg[p.id]||{},X=G.ex||{},px=pgEx(p),fl=r[4]||'',base='#page/'+s+'/'+c.id+'/eval';
